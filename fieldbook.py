@@ -119,7 +119,11 @@ class LocalView(BaseHTTPRequestHandler):
                 return self.send(413)
             response = run_request(self.rfile.read(size))
             self.send(200, json.dumps(response, allow_nan=False).encode(), 'application/json')
-        except (ValueError, OSError, subprocess.SubprocessError):
+        except subprocess.TimeoutExpired:
+            self.send(504, b'Native calculation timed out')
+        except (OSError, subprocess.SubprocessError):
+            self.send(503, b'Native engine unavailable')
+        except ValueError:
             self.send(400, b'Cannot process input')
 
 

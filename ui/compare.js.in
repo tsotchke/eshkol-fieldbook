@@ -84,6 +84,7 @@ async function evaluateComparison(t){
     return d
 }
 function displayComparison(d,t){
+    const {ref}=t;
     record={d,t};
     ui('Count').textContent=d.outside+' of '+ref.length;
     ui('Summary').textContent=d.outside?'First outside at x = '+decimalText(d.rows[d.first][0])+

@@ -153,6 +153,8 @@ final class Controller: NSObject, NSApplicationDelegate, WKNavigationDelegate, W
         async function waitFor(check){
           for(let n=0;n<160;n++){
             if(q('status').className==='err')throw new Error(q('status').textContent);
+            if(q('cmpStatus').dataset.verdict==='invalid')throw new Error(q('cmpMessage').textContent);
+            if(q('projectStatus').dataset.grade==='invalid')throw new Error(q('projectError').textContent);
             if(check())return;
             await new Promise(r=>setTimeout(r,75))
           }

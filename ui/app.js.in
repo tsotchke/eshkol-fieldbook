@@ -42,6 +42,8 @@ async function evaluateTrial(limit,table=data,choice=selected){
 async function nativeRequest(input){
   if(mac)return JSON.parse(await window.webkit.messageHandlers.measure.postMessage(input));
   const response=await fetch(location.pathname,{method:'POST',headers:{'Content-Type':'text/plain','X-Fieldbook':'1'},body:input});
+  if(response.status===504)throw Error('Native calculation timed out. Try again when the machine is less busy.');
+  if(response.status===503)throw Error('The native engine is unavailable. Check your installation.');
   if(!response.ok)throw Error('Native calculation failed. Check the input.');
   return response.json()
 }

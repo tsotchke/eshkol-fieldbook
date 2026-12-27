@@ -14,6 +14,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 
 BUILD_ARG = os.environ.get('FIELDBOOK_TEST_BUILD')
@@ -137,13 +138,13 @@ class ProjectCLI(unittest.TestCase):
         with fieldbook.make_server(diagnostics=True) as server:
             thread=threading.Thread(target=server.serve_forever,daemon=True)
             thread.start()
-            def hit(method,body=None):
+            def hit(method,body=None,expected=200):
                 conn=http.client.HTTPConnection('127.0.0.1',server.server_port,timeout=30)
                 try:
                     headers={'X-Fieldbook':'1','Origin':'http://'+server.hostport}
                     conn.request(method,server.route,body=body,headers=headers)
                     reply=conn.getresponse()
-                    self.assertEqual(reply.status,200)
+                    self.assertEqual(reply.status,expected)
                     return reply.read()
                 finally:
                     conn.close()
@@ -159,6 +160,11 @@ class ProjectCLI(unittest.TestCase):
                 with self.assertLogs("fieldbook.local", level="INFO") as logs:
                     self.assertEqual(json.loads(hit('POST',compare))['status'],'review')
                 self.assertEqual(logs.output, ["INFO:fieldbook.local:POST 200"])
+                with patch.object(fieldbook, 'run_request', side_effect=subprocess.TimeoutExpired('engine',15)):
+                    self.assertEqual(hit('POST',body,504), b'Native calculation timed out')
+                with patch.object(fieldbook, 'run_request', side_effect=FileNotFoundError()):
+                    self.assertEqual(hit('POST',body,503), b'Native engine unavailable')
+                self.assertEqual(hit('POST','wrong',400),b'Cannot process input')
             finally:
                 server.shutdown()
                 thread.join(timeout=5)
