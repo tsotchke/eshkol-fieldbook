@@ -1,0 +1,58 @@
+name: Fieldbook checks
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  native:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, macos-15, windows-2022]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: fieldbook
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: tsotchke/eshkol
+          ref: 44441fc123d1ad4249f29c615405ec7862439f01
+          path: eshkol
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install Eshkol Lite
+        if: runner.os != 'Windows'
+        shell: bash
+        run: |
+          sh eshkol/site/static/install.sh --version v1.4.0-connection --variant lite --prefix "$RUNNER_TEMP/sdk" --no-path
+          echo "$RUNNER_TEMP/sdk/bin" >> "$GITHUB_PATH"
+      - name: Install Windows Eshkol Lite
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          ./eshkol/site/static/install.ps1 -Version v1.4.0-connection -Variant lite -Prefix "$env:RUNNER_TEMP/sdk" -NoPath
+          "$env:RUNNER_TEMP/sdk/bin" >> $env:GITHUB_PATH
+      - name: Build the local app and offline page
+        if: runner.os != 'macOS'
+        run: python fieldbook/build.py --out build --eshkol eshkol
+      - name: Build and exercise AppKit and WebKit
+        if: runner.os == 'macOS'
+        run: python fieldbook/build.py --out build --eshkol eshkol --mac --self-test
+      - name: Run native reference and invalid-input checks
+        run: python fieldbook/tests/acceptance.py --out build --phase cli
+      - name: Run browser and local frontend
+        run: |
+          python -m pip install playwright==1.59.0
+          python fieldbook/tests/browser.py build
+          python fieldbook/tests/roundtrip.py build
+      - name: Replay exported checks through the installed compiler
+        run: python fieldbook/tests/acceptance.py --out build --phase exports

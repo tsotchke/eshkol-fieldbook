@@ -1,0 +1,224 @@
+'use strict';
+const source=@@PROGRAM@@, sample=@@SAMPLE@@, context=@@CONTEXT@@;
+const $=id=>document.getElementById(id);
+const native=context!=='wasm';
+const mac=context==='mac';
+const fmt=x=>Number(x.toPrecision(7)).toLocaleString('en-US',{maximumSignificantDigits:7});
+const short=x=>Number(x.toPrecision(5)).toString();
+const numeric=/^[+-]?(?:\d{1,9}(?:\.\d{0,9})?|\.\d{1,9})$/;
+let data=sample,vm,output=[],errors=[],selected=4,revealed=false,shown=false,rows=[],best=-1,ready=false;
+function number(x){
+  const s=x.toFixed(9).replace(/0+$/,'');
+  return s.endsWith('.')?s+'0':s;
+}
+function script(index,all=false,limit=-1){
+  const vector=col=>data.map(p=>number(p[col])).join(' ');
+  return [
+    ';; Eshkol Fieldbook / One More Measurement',
+    data===sample ? ';; NIST StRD Pontius, paired means of 40 readings' : ';; Local measurements',
+    ';; The first and last rows are anchors. Use a zero-based interior index.',
+    '(define chosen '+index+')',
+    '(define loads (vector '+vector(0)+'))',
+    '(define readings (vector '+vector(1)+'))',
+    '(define limit-mae '+number(limit)+')',
+    '(define include-rows? '+(all?'#t':'#f')+')',
+    '(define exit-on-review? '+(all?'#f':'#t')+')',
+    source
+  ].join('\n')
+}
+function webRun(program){
+  vm.ccall('repl_reset',null,[],[]);output=[];errors=[];
+  vm.ccall('repl_eval',null,['string'],[program]);
+  const decode=a=>new TextDecoder().decode(Uint8Array.from(a));
+  if(errors.length)throw Error(decode(errors).slice(0,170));
+  return JSON.parse(decode(output).trim().split(/\r?\n/)[0])
+}
+async function evaluateTrial(limit){
+  if(!native)return webRun(script(selected,true,limit));
+  // Only bounded numeric input crosses the bridge. No code or paths.
+  const input=[String(data.length),String(selected),number(limit),...data.flat().map(number)].join('\n')+'\n';
+  if(mac)return JSON.parse(await window.webkit.messageHandlers.measure.postMessage(input));
+  const response=await fetch(location.pathname,{method:'POST',headers:{'Content-Type':'text/plain','X-Fieldbook':'1'},body:input});
+  if(!response.ok)throw Error('Native calculation failed. Check the input.');
+  return response.json()
+}
+function controls(v){
+  for(const id of ['slider','hint','take','save','input','reset','makeCheck','json','again','limit'])$(id).disabled=!v
+}
+function validate(r){
+  if(!r||r.schema!=='fieldbook/1'||!['measured','review','pass'].includes(r.status)||
+    r.index!==selected||!Number.isInteger(r.recommended)||r.recommended<1||r.recommended>data.length-2||
+    r.holdout!==data.length-3||!Array.isArray(r.rows)||r.rows.length!==data.length-2||
+    r.rows.some((row,i)=>row.length!==5||!row.every(Number.isFinite)||row[0]!==data[i+1][0]||!row[1]||row[3]<0||row[4]<0)||
+    r.fitted_mae!==r.rows[selected-1][4])throw Error('Invalid or incomplete engine result.');
+  return r;
+}
+async function recompute(){
+  controls(false);ready=false;rows=[];best=-1;shown=false;revealed=false;
+  $('status').className=''; $('status').textContent='Calculating…';
+  $('result').hidden=true; $('choose').hidden=false;
+  $('leverage').textContent='—'; $('plot').replaceChildren();
+  $('intro').textContent='Loading measurements…';$('dataset').textContent='';$('at').textContent='';
+  $('key').replaceChildren();$('src').textContent='';$('feedback').textContent='';
+  $('limit').value='';$('check').hidden=true;
+  try{
+    const r=validate(await evaluateTrial(-1));
+    best=r.recommended; rows=[null,...r.rows]; ready=true;controls(true);
+    $('status').className='';$('status').textContent=native?'● Native Eshkol ready':'● Eshkol WASM ready';
+    draw()
+  }catch(e){
+    $('status').className='err';$('status').textContent=e.message;
+    $('plot').replaceChildren();$('feedback').textContent='Could not run this trial. Try a different table.';
+    $('result').hidden=true;$('choose').hidden=false;$('leverage').textContent='—';$('src').textContent='';
+    $('reset').disabled=false;$('input').disabled=false
+  }
+}
+function threshold(){
+  const s=$('limit').value.trim();
+  return numeric.test(s)&&Number(s)>=0&&Number(s)<1e9 ? Number(s) : null;
+}
+function updateCheck(){
+  $('check').hidden=!revealed;
+  if(!revealed)return;
+  const limit=threshold(),err=rows[selected][4],bad=limit!==null&&err>limit;
+  $('verdict').textContent=limit===null?'Unscored':bad?'Review · exit 1':'Pass · exit 0';
+  $('verdict').className=bad?'bad':'';
+  $('makeCheck').disabled=limit===null;
+  $('json').disabled=limit===null&&!!$('limit').value.trim();
+  $('rule').textContent='Fitted error '+err+(limit===null?' · Use a nonnegative decimal with up to nine places.':' · A result equal to the limit passes.');
+}
+function draw(){
+  updateCheck();
+  const end=data.length-1, low=data[0], high=data[end],span=high[1]-low[1]
+  const t=i=>(data[i][0]-low[0])/(high[0]-low[0]), x=i=>70+540*t(i)
+  const line=i=>low[1]+span*t(i)
+  const row=rows[selected], [load,g,b,ref,fit]=row, pct=100*Math.abs(g/rows[best][1])
+  $('intro').textContent=revealed?'The third reading fixes the bend of the curve. Now compare the two predictions on the '+(end-2)+' unused inputs.':'You know the endpoints of a calibration curve. You can reveal one more reading before predicting the other '+(end-2)+'. Where would you measure?'
+  $('dataset').textContent=data===sample?'NIST · Pontius / 20 loads':'Your table / '+data.length+' points'
+  $('task').textContent='Select an interior point. Its reading sets the curvature of the second model. Both models start and end at the same values.'
+  $('context').textContent=data===sample?'This is a retrospective test using 40 load-cell observations, averaged in pairs at 20 loads. The vertical axis subtracts the straight line so that small differences in deflection stand out.':'This is a replay using your table. The chart shows the difference from the line through the first and last rows. Equal weights are used for all unused points.'
+  $('dataNote').hidden=data!==sample
+  $('at').textContent=(data===sample?'Load ':'x = ')+fmt(load)
+  $('src').textContent=script(selected)
+  $('slider').max=end-1;$('slider').value=selected;$('slider').disabled=revealed
+  $('slider').setAttribute('aria-valuetext',fmt(load))
+  $('leverage').textContent=pct.toFixed(1)+'%'
+  $('choose').hidden=revealed;$('result').hidden=!revealed
+  $('graphTitle').textContent=revealed?'What did the extra reading buy?':'Where would the models disagree?'
+  $('chooseLabel').textContent=revealed?'Your measurement':'Choose the third point'
+  $('key').innerHTML=revealed?'<span>━ Fitted curve</span><span>● Test readings</span><span>● Chosen reading</span>':'<span>━ Example bends ±2%</span><span>┄ Straight line</span><span>│ Your choice</span>'
+  $('feedback').textContent=revealed?'Reading '+fmt(data[selected][1])+' versus '+fmt(line(selected))+' on the straight line. The '+(end-2)+' gray points were used only for scoring.':shown?'The model recommends '+fmt(data[best][0])+'. It uses only the inputs and endpoint readings.':'Tap the plot or drag the slider. The example curves illustrate possible bends. The interior readings are still hidden.'
+  if(revealed){
+    $('testCount').textContent='Mean absolute error · '+(end-2)+' tests'
+    const more=fit>ref, change=(ref>1e-14?Math.abs(100*(fit-ref)/ref):0),same=Math.abs(fit-ref)<1e-14||change<0.05&&ref>1e-14
+    $('headline').textContent=same?'No change':(ref<1e-14?'Higher error':change.toFixed(1)+'% '+(more?'higher':'lower'))
+    $('outcome').textContent='Error of the fitted curve compared with the line on the same unused points.'
+    $('readout').innerHTML=[['Straight line',short(ref)],['Fitted curve',short(fit)],['Estimated bend',short(b)],['Sensitivity',pct.toFixed(1)+'%']].map(([k,v])=>'<div class="bar"><dt>'+k+'</dt><dd>'+v+'</dd></div>').join('')
+    let hindsight=1;for(let i=2;i<end;i++)if(rows[i][4]<rows[hindsight][4])hindsight=i
+    const wins=rows.slice(1).filter(r=>r[4]<fit-1e-14).length
+    $('lesson').textContent='Most sensitive input was '+fmt(data[best][0])+'. '+(rows.slice(1).every(r=>Math.abs(r[4]-fit)<1e-14)?'Every choice gave the same error.':'Lowest observed error came from '+fmt(data[hindsight][0])+'. '+(wins===1?'One choice':wins+' choices')+' scored better than yours. Each leaves a different test set.')
+  }
+  let lim=(revealed?Math.max(Math.abs(span*b)*.25,...data.map((d,i)=>Math.abs(d[1]-line(i)))):Math.abs(span)*.005)*1.19
+  if(lim<1e-15)lim=Math.abs(span)*.01
+  const Y=v=>147-108*v/lim, dot=(i,v,r,col)=>'<circle cx="'+x(i)+'" cy="'+Y(v)+'" r="'+r+'" fill="'+col+'" stroke="#fffef9" stroke-width="1.7"/>'
+  let chart='<text x="70" y="18">Difference from line</text>'
+  for(const z of [-1,-.5,0,.5,1]){
+    chart+='<path d="M70 '+Y(lim*z)+' H610" stroke="'+(z===0?'#68776e':'#dbe3db')+'" stroke-dasharray="'+(z===0?'5 4':'0')+'"/>'
+    if(Math.abs(z)!==.5)chart+='<text x="61" y="'+(5+Y(lim*z))+'" text-anchor="end" style="font-size:12px">'+(z===0?'0':Number((lim*z).toPrecision(2)).toString())+'</text>'
+  }
+  for(const k of (revealed?[b]:[.02,-.02])){
+    chart+='<path d="M70 147 Q340 '+Y(.5*span*k)+' 610 147" fill="none" stroke="#006959" stroke-width="3"/>'
+  }
+  chart+='<path d="M'+x(selected)+' 35 V258" stroke="#be411c" stroke-width="2" stroke-dasharray="4 4"/>'
+  for(let i=0;i<=end;i++){
+    chart+='<path d="M'+x(i)+' 263 v6" stroke="#829188"/>'
+    if(!i||i===end)chart+=dot(i,0,6,'#132d2a')
+    else if(revealed)chart+=dot(i,data[i][1]-line(i),i===selected?7:4.7,i===selected?'#bc401b':'#647471')
+    else if(i===selected)chart+=dot(i,0,6,'#bc401b')
+  }
+  chart+='<text x="70" y="293">'+fmt(low[0])+'</text><text x="610" text-anchor="end" y="293">'+fmt(high[0])+'</text>'
+  $('plot').innerHTML=chart
+}
+$('slider').oninput=()=>{selected=Number($('slider').value);shown=false;draw()}
+$('plot').onclick=e=>{
+ if(!ready||revealed||$('slider').disabled)return
+ const box=$('plot').getBoundingClientRect(),v=((e.clientX-box.left)*650/box.width-70)/540
+ let goal=data[0][0]+v*(data[data.length-1][0]-data[0][0]);selected=1
+ for(let i=2;i<data.length-1;i++)if(Math.abs(data[i][0]-goal)<Math.abs(data[selected][0]-goal))selected=i
+ shown=false;draw()
+}
+$('hint').onclick=()=>{selected=best;shown=true;draw()}
+$('take').onclick=()=>{revealed=true;draw()}
+$('again').onclick=()=>{revealed=false;shown=false;draw();$('slider').focus()}
+$('reset').onclick=()=>{if(native||vm){data=sample;selected=4;recompute()}}
+$('input').onclick=()=>{$('pairs').value=data.map(p=>p.join(',')).join('\n');$('issue').textContent='';$('modal').showModal()}
+$('close').onclick=()=>$('modal').close()
+$('example').onclick=()=>$('pairs').value='0,0\n1,1.45\n2,2.8\n3,3.4\n4,4.2\n5,5.0'
+$('apply').onclick=()=>{
+ try{
+   if(!native&&!vm)throw Error('Wait for the runtime to load.')
+   const table=$('pairs').value.trim().split(/\r?\n/).map((l,i)=>{
+      const pair=l.trim().split(/\s*,\s*/)
+      if(pair.length!==2||!pair.every(v=>numeric.test(v)&&Math.abs(Number(v))<1e9))throw Error('Row '+(i+1)+' needs two decimal numbers, up to nine digits on each side.')
+      return pair.map(Number)
+   })
+   if(table.length<5||table.length>60)throw Error('Enter between 5 and 60 points.')
+   if(table.some((p,i)=>i>0&&p[0]<=table[i-1][0]))throw Error('x values must increase strictly.')
+   if(table[0][1]===table[table.length-1][1])throw Error('This model requires distinct y values at the two ends.')
+   data=table;selected=1;$('modal').close();recompute()
+ }catch(err){$('issue').textContent=err.message}
+}
+$('loader').onchange=async()=>{
+  const f=$('loader').files[0];if(!f)return;
+  try{if(f.size>6000)throw Error('Choose a table under 6000 bytes.');
+    $('pairs').value=await f.text();$('issue').textContent=''
+  }catch(e){$('issue').textContent=e.message}
+};
+$('limit').oninput=updateCheck;
+function exportBox(content,filename){
+  $('saved').value=content;
+  $('exportDesc').textContent='Save or copy this file as '+filename+'. It includes the result or the input table for the selected trial.';
+  $('replay').hidden=filename.endsWith('.json');
+  $('download').hidden=mac;$('saveLocal').hidden=!mac;
+  $('download').href='data:text/plain;charset=utf-8,'+encodeURIComponent(content);
+  $('download').download=filename;$('download').textContent='Download '+filename;
+  $('exportBox').showModal()
+}
+$('save').onclick=()=>exportBox(script(selected),'experiment.esk');
+$('saveLocal').onclick=async()=>{
+  try{await window.webkit.messageHandlers.save.postMessage({name:$('download').download,content:$('saved').value})}
+  catch(e){$('exportDesc').textContent='Could not save. Copy the text below.'}
+};
+async function checkResult(json){
+  const limit=threshold();
+  if(limit===null&&(!json||$('limit').value.trim()))return;
+  const bound=limit??-1;
+  controls(false);
+  try{
+    const result=validate(await evaluateTrial(bound));
+    const {rows:ignored,...summary}=result;
+    const expected=limit===null?'measured':result.fitted_mae>limit?'review':'pass';
+    if(result.status!==expected||result.max_mae!==limit)throw Error('Engine verdict mismatch.');
+    if(json)exportBox(JSON.stringify(summary,null,2)+'\n','result.json');
+    else exportBox(script(selected,false,limit),'experiment.esk');
+  }catch(e){$('rule').textContent=e.message}
+  finally{controls(true);$('slider').disabled=true;updateCheck()}
+}
+$('makeCheck').onclick=()=>checkResult(false);
+$('json').onclick=()=>checkResult(true);
+$('selectAll').onclick=()=>$('saved').select();
+$('dismiss').onclick=()=>$('exportBox').close();
+$('exportBox').onclose=()=>$('download').removeAttribute('href');
+async function start(){
+ controls(false);
+ $('platform').textContent=native?'Native Eshkol engine on this device.':'Eshkol WebAssembly VM on this device.';
+ try{
+   if(!native){
+     const raw=s=>Uint8Array.from(atob(s),x=>x.charCodeAt(0));
+     vm=await EshkolVM({wasmBinary:raw('@@WASM@@'),eshkolModulePackBytes:raw('@@PACK@@'),stdout:b=>output.push(b),stderr:b=>errors.push(b)});
+     vm.ccall('repl_init',null,[],[]);
+   }
+   await recompute()
+ }catch(err){$('status').className='err';$('status').textContent='Cannot start Eshkol: '+err.message}
+}
+start();

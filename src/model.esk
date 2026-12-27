@@ -1,0 +1,98 @@
+;; Fieldbook 0.1 — common native, browser and exported experiment kernel.
+;; Inputs: loads, readings, chosen (zero-based interior index),
+;; limit-mae (negative disables the check), include-rows?, exit-on-review?.
+;; The host must supply ordered, bounded decimal measurements, not source.
+
+(define (invalid-data)
+  (display "{\"schema\":\"fieldbook/1\",\"status\":\"invalid\"}")
+  (newline)
+  (exit 2))
+
+(define (valid-number v)
+  (and (real? v) (>= v -999999999.9999999) (<= v 999999999.9999999)))
+
+(define (valid-points i)
+  (if (= i (vector-length loads)) #t
+      (and (valid-number (vector-ref loads i))
+           (valid-number (vector-ref readings i))
+           (or (= i 0) (> (vector-ref loads i) (vector-ref loads (- i 1))))
+           (valid-points (+ i 1)))))
+
+(unless (and (>= (vector-length loads) 5)
+             (<= (vector-length loads) 60)
+             (= (vector-length loads) (vector-length readings))
+             (integer? chosen) (>= chosen 1)
+             (< chosen (- (vector-length loads) 1))
+             (valid-number limit-mae)
+             (or (= limit-mae -1) (>= limit-mae 0))
+             (valid-points 0))
+  (invalid-data))
+
+(define last-index (- (vector-length readings) 1))
+(define final-choice (- last-index 1))
+(define (load-at i) (vector-ref loads i))
+(define start-x (load-at 0))
+(define x-range (- (load-at last-index) start-x))
+(define y0 (vector-ref readings 0))
+(define span (- (vector-ref readings last-index) y0))
+
+(when (= span 0.0) (invalid-data))
+
+(define (model i bend)
+  (let ((t (/ (* 1.0 (- (load-at i) start-x)) x-range)))
+    (+ y0 (* span (+ t (* bend t (- 1.0 t)))))))
+(define (sensitivity i)
+  (derivative (lambda (b) (model i b)) 0.0))
+
+;; No interior readings enter the recommendation. Prefer the lower load on a tie.
+(define (pick i best)
+  (if (> i final-choice) best
+      (pick (+ i 1)
+            (if (> (abs (sensitivity i))
+                   (* 1.000000000001 (abs (sensitivity best))))
+                i best))))
+(define (infer i)
+  (/ (- (vector-ref readings i) (model i 0.0)) (sensitivity i)))
+
+;; Score only the unused interior loads.
+(define (mae used bend)
+  (let loop ((i 1) (sum 0.0))
+    (if (> i final-choice) (/ sum (- final-choice 1))
+        (loop (+ i 1)
+              (if (= i used) sum
+                  (+ sum (abs (- (model i bend) (vector-ref readings i)))))))))
+
+(define (row i)
+  (let ((b (infer i)))
+    (display "[") (display (load-at i))
+    (display ",") (display (sensitivity i))
+    (display ",") (display b)
+    (display ",") (display (mae i 0.0))
+    (display ",") (display (mae i b)) (display "]")))
+
+(define (rows i)
+  (when (<= i final-choice)
+    (unless (= i 1) (display ","))
+    (row i)
+    (rows (+ i 1))))
+
+(define picked (pick 2 1))
+(define bend (infer chosen))
+(define error-fit (mae chosen bend))
+(define exceeded? (and (>= limit-mae 0) (> error-fit limit-mae)))
+
+(display "{\"schema\":\"fieldbook/1\",\"status\":\"")
+(display (if (< limit-mae 0) "measured" (if exceeded? "review" "pass")))
+(display "\",\"index\":") (display chosen)
+(display ",\"recommended\":") (display picked)
+(display ",\"holdout\":") (display (- final-choice 1))
+(display ",\"load\":") (display (load-at chosen))
+(display ",\"sensitivity\":") (display (sensitivity chosen))
+(display ",\"bend\":") (display bend)
+(display ",\"linear_mae\":") (display (mae chosen 0.0))
+(display ",\"fitted_mae\":") (display error-fit)
+(display ",\"max_mae\":") (if (< limit-mae 0) (display "null") (display limit-mae))
+(when include-rows?
+  (display ",\"rows\":[") (rows 1) (display "]"))
+(display "}") (newline)
+(when (and exit-on-review? exceeded?) (exit 1))

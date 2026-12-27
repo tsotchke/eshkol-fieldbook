@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>One More Measurement · Eshkol Fieldbook</title>
+<!-- Bundled Eshkol VM
+@@NOTICE@@
+-->
+<style>
+*{box-sizing:border-box} [hidden]{display:none!important}
+:root{--paper:#faf8f0;--ink:#132d2a;--faint:#dde1d6;--red:#bc401b;--muted:#516760;--teal:#006959;--rule:#c2cdc2}
+body{background:var(--paper);font:16px/1.5 -apple-system,BlinkMacSystemFont,Arial,sans-serif;color:var(--ink);margin:0}
+main{max-width:1200px;margin:auto;padding:20px 42px 50px}
+header,.bar,.buttons,.strap{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px}
+header{padding-bottom:15px;border-bottom:1px solid var(--rule)}
+.brand,h1,h2,.big{font:normal 32px Georgia,serif;letter-spacing:-.035em}
+h1{font-size:clamp(40px,5.6vw,71px);line-height:1.04;margin:28px 0 14px}
+em{color:var(--red)}.brand b{font-weight:normal;color:var(--teal)}
+h2{font-size:27px;margin:0 0 8px}p{margin:5px 0;color:var(--muted)}
+.lede{font-size:19px;max-width:810px;line-height:1.45}
+button,select,input,textarea{font:inherit;color:inherit}
+button,select{padding:10px 14px;border-radius:6px;border:1px solid #aabab1;background:transparent;cursor:pointer;font-size:15px}
+button:hover:not(:disabled){background:#efe9d9}
+button:disabled{cursor:default;opacity:.48}
+button.main{background:var(--ink);color:white;border-color:var(--ink)}
+button.main:hover:not(:disabled){background:var(--teal)}
+.buttons{justify-content:flex-start;gap:8px}
+.grid{display:grid;grid-template-columns:minmax(0,1.93fr) minmax(0,1fr);border-block:1px solid var(--rule);margin:25px 0;background:#fffef9}
+.grid section,.grid aside{padding:24px;min-width:0}
+aside{background:#e8eee7;border-left:1px solid var(--rule)}
+.kicker{font:12px/1.5 Menlo,monospace;letter-spacing:.075em;text-transform:uppercase;color:var(--muted)}
+#status{font-size:13px;color:var(--teal)}
+#status.err,.err{color:#a3280d}
+.big{font-size:clamp(27px,4.5vw,45px);overflow-wrap:anywhere;margin:5px 0 8px}
+label{display:block}input[type=range]{width:100%;accent-color:var(--red);cursor:pointer}
+.row{padding:14px 0;border-bottom:1px solid var(--rule)}
+#take,#again{width:100%;margin-top:13px;padding:13px 8px;font-weight:600;font-size:16px}
+#hint{margin-top:12px}
+.small,small{font-size:14px}
+svg{width:100%;display:block;touch-action:pan-y;margin:9px 0;cursor:crosshair}
+svg text{font:14px Menlo,monospace;fill:var(--muted)}
+caption{text-align:left}dl{margin:10px 0}
+dt,dd{font-variant-numeric:tabular-nums}dd{margin:0;font-weight:bold}
+dl .bar{padding:5px 0}
+#readout strong{color:var(--teal)}
+#feedback{min-height:42px}
+.inside{display:grid;grid-template-columns:1fr 1fr;gap:32px;margin-bottom:25px}
+.inside a,a{color:var(--teal)}
+.bar code,code{font:14px Menlo,monospace}
+dialog{max-width:min(680px,94vw);border:1px solid var(--rule);border-radius:10px;color:var(--ink);background:var(--paper);padding:24px}
+dialog::backdrop{background:#11282489}
+textarea{font:14px/1.5 Menlo,monospace;width:100%;border:1px solid var(--rule);border-radius:6px;min-height:200px;padding:12px;margin:12px 0}
+summary{cursor:pointer}pre{overflow:auto;max-height:63vh;background:var(--ink);color:var(--paper);font:14px/1.6 Menlo,monospace;padding:20px}
+footer{border-top:1px solid var(--rule);padding-top:14px;margin-top:16px}
+.legend{font-size:14px;display:flex;gap:16px;flex-wrap:wrap;margin-top:8px}.legend span:first-child{color:var(--teal)}.legend span:last-child{color:var(--red)}
+@media(max-width:810px){main{padding:15px}.grid,.inside{grid-template-columns:1fr}.grid section,.grid aside{padding:17px 13px}aside{border:0}.brand{font-size:26px}.lede{font-size:17px}.grid{margin:18px 0}.inside{gap:18px}.kicker{font-size:11px}svg text{font-size:19px}.grid h2{font-size:23px}#feedback{min-height:0}button{font-size:14px}}
+#check{margin:15px 0 25px;padding:18px 22px;border:1px solid var(--rule);border-left:4px solid var(--teal);background:#fffefa}
+#check h2{font-size:24px}
+#limit{max-width:165px;padding:10px;border:1px solid #97aba3;border-radius:6px;background:#fffefa}
+#verdict{font-weight:600;display:inline-block;padding:6px 10px;color:var(--teal);background:#e8eee7;border-radius:6px}
+#verdict.bad{background:#ffeadb;color:#9a3215}
+#loader{max-width:100%;margin-top:8px}
+#saveLocal{background:var(--ink);color:white}
+:focus-visible{outline:3px solid var(--red);outline-offset:3px}
+</style>
+<main>
+<header><div class="brand">∂ Eshkol <b>Fieldbook</b></div><div class="buttons"><button id="input">Try your data</button><button id="save" class="main" disabled>Export .esk</button></div></header>
+<h1>One more <em>measurement</em></h1>
+<p class="lede" id="intro"></p>
+<div class="grid">
+<section>
+<div class="bar"><span class="kicker" id="dataset"></span><span id="status" role="status">Starting Eshkol…</span></div>
+<h2 id="graphTitle" style="margin-top:14px">Where would the models disagree?</h2>
+<div class="legend" id="key"></div>
+<svg id="plot" viewBox="0 0 650 305" role="img" aria-label="Experiment chart"></svg>
+<label class="bar" for="slider"><span class="kicker" id="chooseLabel">Choose the third point</span><b id="at"></b></label>
+<input id="slider" type="range" min="1" max="18" step="1" value="4" disabled>
+<p class="small" id="feedback"></p>
+</section>
+<aside>
+<div id="choose">
+<span class="kicker">Your measurement budget</span><div class="big">One reading</div>
+<p id="task"></p>
+<div class="row"><div class="kicker">Sensitivity at your choice</div><div class="big" id="leverage">—</div><p class="small">Relative to the most sensitive available point. Larger values make the same amount of measurement noise matter less when estimating curvature.</p></div>
+<button id="hint" disabled>Use Eshkol’s suggestion</button>
+<button class="main" id="take" disabled>Reveal the reading →</button></div>
+<div id="result" hidden aria-live="polite">
+<div class="kicker" id="testCount"></div>
+<div id="headline" class="big"></div>
+<p id="outcome" class="small"></p>
+<dl id="readout"></dl>
+<p class="small" id="lesson"></p>
+<button id="again" class="main">Try a different point</button>
+</div></aside></div>
+<section id="check" hidden>
+<div class="bar"><h2>Keep this result as a regression check</h2><span id="verdict" role="status"></span></div>
+<p class="small">Enter the largest acceptable mean absolute error on the unused points. Export the check to run it on the same data after a code change.</p>
+<div class="buttons" style="margin-top:14px"><label for="limit">Maximum error</label><input id="limit" type="text" inputmode="decimal" maxlength="20" placeholder="e.g. 0.0002">
+<button id="makeCheck" class="main">Export check .esk</button><button id="json">See result JSON</button></div>
+<p class="small" id="rule"></p></section>
+<div class="inside"><section><h2>What gets measured?</h2><p id="context"></p>
+<p id="dataNote" class="small">Source · <a href="https://www.itl.nist.gov/div898/strd/lls/data/LINKS/DATA/Pontius.dat">NIST Pontius observations</a>. The two models and the experiment here are ours.</p></section>
+<section><h2>Why that point?</h2>
+<p>Let <i>t</i> run from 0 to 1 between the endpoints. The straight line uses <i>t</i>. The curved model uses <i>t + b · t(1−t)</i>. Eshkol differentiates the response with respect to <i>b</i> and looks for the largest absolute slope. In a tie it picks the lower input.</p>
+<p class="small">This assumes exact endpoints and equally noisy, equally costly readings. It optimizes sensitivity, not the error on the hidden data.</p></section></div>
+<details><summary>Inspect the Eshkol program for this trial</summary><p class="small">The source includes every reading. Save the file and rerun it locally with <code>eshkol-run -r experiment.esk</code>.</p><pre id="src"></pre></details>
+<footer class="bar small"><span><span id="platform">Runs locally in Eshkol.</span> No analytics or uploads.</span><button id="reset">Restore NIST example</button></footer>
+</main>
+<dialog id="modal"><div class="bar"><h2>Test a completed experiment</h2><button id="close">Close</button></div><p>Paste 5–60 numeric pairs with increasing x values, one per line. The first and last y values must differ. The other points are hidden until you choose. Use up to nine decimal places.</p>
+<label for="pairs" class="kicker" style="margin-top:12px">x,y · no column names</label>
+<input type="file" id="loader" aria-label="Open table" accept=".csv,.txt,text/csv,text/plain">
+<textarea id="pairs" maxlength="6000" spellcheck="false"></textarea>
+<div class="bar"><button id="example">Example table</button><button class="main" id="apply">Use this table</button></div><p id="issue" class="err" role="alert"></p></dialog>
+<dialog id="exportBox">
+<div class="bar"><h2>Your Eshkol experiment</h2><button id="dismiss">Close</button></div>
+<p><span id="exportDesc"></span></p>
+<textarea id="saved" readonly spellcheck="false" aria-label="Exported Eshkol program"></textarea>
+<div class="bar"><a id="download" download="experiment.esk">Download experiment.esk</a><button id="saveLocal" hidden>Save file…</button><button id="selectAll">Select all</button></div>
+<p id="replay">Run locally with <code>eshkol-run -r experiment.esk</code>.</p>
+</dialog>
+<script>@@ENGINE@@</script>
+<script>@@APP@@</script>
+</html>
