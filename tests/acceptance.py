@@ -110,7 +110,9 @@ def test_comparison_exports(args):
     for label,expected in [('compare',1),('equal',0)]:
         snapshot=ui/('wasm1280-'+label+'.esk')
         obj=work/('snapshot-'+label+('.exe' if os.name=='nt' else ''))
-        subprocess.run([args.compiler,'-o',str(obj),str(snapshot)],cwd=work,check=True,timeout=60)
+        # Windows LLVM links on hosted runners can take over 100 seconds.
+        subprocess.run([args.compiler,'-o',str(obj),str(snapshot)],cwd=work,
+                       check=True,timeout=300 if os.name=='nt' else 60)
         doc=verify([args.compiler,'-r',snapshot],expected)
         assert doc==verify([str(obj)],expected)
         if vm:assert doc==verify([vm,snapshot],expected)

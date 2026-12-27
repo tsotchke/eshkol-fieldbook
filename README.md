@@ -30,9 +30,9 @@ Everything you see comes from two programs, [calibration](src/model.esk) and [co
 
 ## Run the native package
 
-For scripting and CI, use the native package. It gives you Python command-line tools and the same local interface, backed by two compiled Eshkol programs. Most people can start with the [browser ZIP](https://github.com/tsotchke/eshkol-fieldbook/raw/refs/heads/downloads/Fieldbook-browser.zip) and run it offline.
+For scripting and CI, use a [native package from the downloads branch](https://github.com/tsotchke/eshkol-fieldbook/tree/downloads). It gives you Python command-line tools and the same local interface, backed by two compiled Eshkol programs. Most people can start with the [browser ZIP](https://github.com/tsotchke/eshkol-fieldbook/raw/refs/heads/downloads/Fieldbook-browser.zip) and run it offline.
 
-The [build checks](https://github.com/tsotchke/eshkol-fieldbook/actions/workflows/checks.yml) target x64 and ARM64 on macOS, Linux and Windows. Each passing job uploads its tested package. A target listed in CI may still be under development. Check the job result before relying on a build.
+The [build checks](https://github.com/tsotchke/eshkol-fieldbook/actions/workflows/checks.yml) target x64 and ARM64 on macOS, Linux and Windows. Each passing job uploads its tested package. Use the downloads branch for checked builds and select the archive that matches your processor. The Mac app is a separate ZIP. A target listed in CI may still be under development. Check the job result before relying on a build.
 
 On macOS, the app uses WebKit and runs the compiled engines directly. Local builds are ad-hoc signed and have no Apple notarization. On all three systems you can run the native package with Python 3.10 or newer and view it in your browser. From the `native` directory run
 
