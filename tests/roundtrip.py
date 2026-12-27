@@ -69,7 +69,7 @@ def test(out):
             assert path.read_bytes()==(out/'ui-tests'/prev).read_bytes()
             page.locator('#dismiss').click()
         print('PASS baseline, comparison program and JSON downloads')
-        page.locator('#dismiss').click()
+        expect(page.locator('#exportBox')).to_be_hidden()
         page.locator('#projectMode').click()
         page.locator('#projectExample').click()
         expect(page.locator('#projectStatus')).to_have_attribute('data-grade','review',timeout=30000)
