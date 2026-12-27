@@ -1,0 +1,72 @@
+name: Fieldbook on GitHub Pages
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/pages.yml'
+      - 'build.py'
+      - 'src/**'
+      - 'examples/**'
+      - 'ui/**'
+      - 'LICENSE'
+      - 'tests/browser.py'
+      - 'tests/hosted.py'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fieldbook-pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    env:
+      FIELDBOOK_CHROMIUM: '1'
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          path: fieldbook
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: tsotchke/eshkol
+          ref: 44441fc123d1ad4249f29c615405ec7862439f01
+          path: eshkol
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - name: Build the standalone Eshkol WebAssembly page
+        run: python fieldbook/build.py --web-only --eshkol eshkol --out build
+      - name: Run both kernels offline after one page request
+        run: |
+          python -m pip install playwright==1.59.0
+          python -m playwright install chromium
+          python fieldbook/tests/hosted.py build
+          mkdir public
+          cp build/Fieldbook.html public/index.html
+          cmp build/Fieldbook.html public/index.html
+          sha256sum public/index.html
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: public
+  deploy:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.publish.outputs.page_url }}
+    steps:
+      - name: Publish Fieldbook
+        id: publish
+        uses: actions/deploy-pages@v5

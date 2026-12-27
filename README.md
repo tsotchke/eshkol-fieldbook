@@ -2,9 +2,11 @@
 
 At x = 5, a reading fell from **4.50 to 4.39**. Is that a bug, noise, or a change worth chasing?
 
-[**Download the offline browser app**](https://github.com/tsotchke/eshkol-fieldbook/raw/refs/heads/downloads/Fieldbook-browser.zip) · [Check the download](https://github.com/tsotchke/eshkol-fieldbook/blob/downloads/SHA256SUMS) · [Build from source](#build-from-source)
+[**Open Fieldbook in your browser**](https://tsotchke.github.io/eshkol-fieldbook/) · [**Download the offline browser app**](https://github.com/tsotchke/eshkol-fieldbook/raw/refs/heads/downloads/Fieldbook-browser.zip) · [Check the download](https://github.com/tsotchke/eshkol-fieldbook/blob/downloads/SHA256SUMS) · [Build from source](#build-from-source)
 
-Unzip the download, open **Fieldbook.html** and choose **Compare revisions**. Everything runs on your machine. You can disconnect before you open the file.
+Choose **Compare revisions** in the browser. No installation is needed. Once the page opens you can disconnect. If you downloaded the ZIP, unzip it and open **Fieldbook.html**.
+
+The browser runs [the calibration model](src/model.esk) and [the comparison rule](src/compare.esk) locally in the Eshkol WebAssembly VM. JavaScript handles the controls, checks the engine responses, combines the two verdicts and draws the graphs.
 
 In the example we allow an absolute change of 0.02 plus 1% of the old reading. That gives us 0.065 at x = 5. The drop was 0.11, so it’s worth a look. Three of the eleven readings cross the limit. Click **Largest excess** to see the biggest miss, then **First failure** to find where the readings started to drift.
 
@@ -140,6 +142,18 @@ On Linux, use a glibc distribution with OpenSSL 3 and libstdc++. The portable pa
 Use a dedicated output directory for each build. Wait for packaging to finish before testing. The macOS app is locally ad-hoc signed. It has no Developer ID signature or notarization. Linux and Windows use the compiled engine and local browser launcher. The CI configuration targets them, but local Apple Silicon tests alone do not qualify them. There is no Linux or Windows native window shell in this preview.
 
 The native comparison executable combines [the comparison reader](src/compare-input.esk) and [the integer comparison kernel](src/compare.esk). The calibration executable combines [input handling](src/input.esk) and [the shared kernel](src/model.esk). The browser builds the same kernel with validated numeric literals. Both use [one interface](ui/index.html) and [one controller](ui/app.js.in). To change the model, edit the shared source, rebuild and check both execution routes.
+
+## Host Fieldbook on a website
+
+The [Pages workflow](.github/workflows/pages.yml) builds the same single file as the offline version. To serve it under a path such as `/fieldbook/`, copy `Fieldbook.html` to that directory as `index.html`. The file includes the Eshkol VM, its module pack and the two Eshkol programs. No API server or site-wide configuration is needed on a standard static host.
+
+With Playwright and Chromium installed, use these commands from the repository root. The second test checks the public copy against the local build. Both tests disconnect after one request, exercise the interface at two widths and check the Eshkol code sent to the VM.
+
+```sh
+python3 build.py --web-only --out build
+FIELDBOOK_CHROMIUM=1 python3 tests/hosted.py build --prefix /fieldbook/
+FIELDBOOK_CHROMIUM=1 python3 tests/hosted.py build --url https://tsotchke.github.io/eshkol-fieldbook/
+```
 
 ## Test
 

@@ -5,13 +5,20 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright, expect
 
 
-def exercise(browser, url, out, name, width, native):
+def exercise(browser, url, out, name, width, native, *, document=None):
     errors = []
     page = browser.new_page(viewport={"width":width,"height":900}, service_workers="block")
     page.set_default_timeout(30000)
     page.on('pageerror',lambda e:errors.append(str(e)))
-    page.route(re.compile('^https?://'), lambda r: r.continue_() if native and
-               r.request.url == url else r.abort())
+    requests = []
+    def route(r):
+        requests.append((r.request.method, r.request.url))
+        if r.request.url == url and (native or (document is not None and
+                r.request.resource_type == 'document' and len(requests) == 1)):
+            r.continue_()
+        else:
+            r.abort()
+    page.route(re.compile('^https?://'), route)
     elem = lambda q:page.locator('#'+q)
     text = lambda q:elem(q).text_content()
     click = lambda q:elem(q).click()
@@ -28,8 +35,29 @@ def exercise(browser, url, out, name, width, native):
         return value
     print('Loading',name,flush=True)
     try:
-        page.goto(url)
+        response = page.goto(url, timeout=120000)
+        if document is not None:
+            assert response and response.status == 200 and response.body() == document, url
+            page.context.set_offline(True)
         loaded()
+        if document is not None:
+            # Count successful calls with the actual checked-out Eshkol code.
+            # The hook observes the VM boundary and never supplies a result.
+            kernels = [(Path(__file__).resolve().parents[1]/'src'/k).read_text(encoding='utf-8')
+                       for k in ('model.esk','compare.esk')]
+            page.evaluate('''kernels => {
+                const call = vm.ccall.bind(vm);
+                window.kernelCalls = [0,0];
+                vm.ccall = (...args) => {
+                    const result = call(...args);
+                    if (args[0] === 'repl_eval') {
+                        const i = kernels.findIndex(text => args[3][0].endsWith(text));
+                        if (i === -1) throw Error('Unexpected program sent to Eshkol');
+                        window.kernelCalls[i]++;
+                    }
+                    return result;
+                };
+            }''',kernels)
         assert ('Native' if native else 'WASM') in text('status')
         assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
         click('hint');click('take')
@@ -172,6 +200,11 @@ def exercise(browser, url, out, name, width, native):
         click('projectMode');click('projectRun');project_verdict('review')
         assert text('calState')=='Review' and text('revState')=='Review'
         print('PASS',name,'two-part project, edits, failed import atomicity and replay',flush=True)
+        if document is not None:
+            calls = page.evaluate('window.kernelCalls')
+            assert min(calls) >= 2, calls
+            assert requests == [('GET',url)], requests
+            print('PASS',name,'Eshkol VM calls for model and comparison',calls,'one document request')
         assert not errors,errors
         print('PASS',name,flush=True)
     except Exception:
