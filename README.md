@@ -1,12 +1,12 @@
 # Eshkol Fieldbook
 
-A reading fell from **4.50 to 4.39**. Is that close enough to ship?
+At x = 5, a reading fell from **4.50 to 4.39**. Is that a bug, noise, or a change worth chasing?
 
 [**Download the offline browser app**](https://github.com/tsotchke/eshkol-fieldbook/raw/refs/heads/downloads/Fieldbook-browser.zip) · [Check the download](https://github.com/tsotchke/eshkol-fieldbook/blob/downloads/SHA256SUMS) · [Build from source](#build-from-source)
 
 Unzip the download, open **Fieldbook.html** and choose **Compare revisions**. Everything runs on your machine. You can disconnect before you open the file.
 
-In the example we allow an absolute change of 0.02 plus 1% of the old reading. That gives us 0.065 at x = 5. The change was 0.11. Click **Largest excess** to see it, then **First failure** to find where the readings started to drift.
+In the example we allow an absolute change of 0.02 plus 1% of the old reading. That gives us 0.065 at x = 5. The drop was 0.11, so it’s worth a look. Three of the eleven readings cross the limit. Click **Largest excess** to see the biggest miss, then **First failure** to find where the readings started to drift.
 
 ![Comparison of two tables with 3 of 11 readings outside tolerance. The selected point at x = 5 fell by 0.11.](https://raw.githubusercontent.com/tsotchke/eshkol-fieldbook/downloads/Fieldbook.png)
 
@@ -114,6 +114,8 @@ On macOS with Swift and the command-line developer tools, build all three local 
 ```sh
 python3 build.py --out build --eshkol ../eshkol --mac --self-test
 ```
+
+The Linux Lite compiler needs LLVM 21, including its shared library. On Windows, point `LLVM_HOME` to a matching LLVM 21 SDK that includes the compiler-rt builtins for your processor. The [workflow](.github/workflows/checks.yml) lists the packages and toolchain paths used by CI.
 
 Use a dedicated output directory for each build. Wait for packaging to finish before testing. The macOS app is locally ad-hoc signed. It has no Developer ID signature or notarization. Linux and Windows use the compiled engine and local browser launcher. The CI configuration targets them, but local Apple Silicon tests alone do not qualify them. There is no Linux or Windows native window shell in this preview.
 

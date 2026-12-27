@@ -42,6 +42,43 @@ jobs:
         with:
           python-version: '3.12'
           architecture: ${{ matrix.arch }}
+      - name: Install LLVM 21 and native link dependencies
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 3 https://apt.llvm.org/llvm-snapshot.gpg.key | gpg --dearmor | sudo tee /usr/share/keyrings/fieldbook-llvm.gpg >/dev/null
+          echo "deb [signed-by=/usr/share/keyrings/fieldbook-llvm.gpg] https://apt.llvm.org/noble/ llvm-toolchain-noble-21 main" | sudo tee /etc/apt/sources.list.d/fieldbook-llvm.list
+          sudo apt-get update -o Acquire::Retries=3
+          sudo apt-get install -y --no-install-recommends clang-21 libllvm21 lld-21 libreadline-dev libsqlite3-dev libssl-dev libpcre2-dev libzstd-dev libncurses-dev
+          echo "ESHKOL_CXX_COMPILER=/usr/bin/clang++-21" >> "$GITHUB_ENV"
+          echo "/usr/lib/llvm-21/bin" >> "$GITHUB_PATH"
+          echo "LD_LIBRARY_PATH=/usr/lib/llvm-21/lib" >> "$GITHUB_ENV"
+      - name: Install matching Windows LLVM 21 and compiler-rt
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $cpu = if ($env:RUNNER_ARCH -eq 'ARM64') { 'aarch64' } else { 'x86_64' }
+          $hash = @{
+            aarch64 = 'f214b1226d8de005b5f691dd29d9dfea2b49e22d0de445429916173dbb626f7f'
+            x86_64 = '749d22f565fcd5718dbed06512572d0e5353b502c03fe1f7f17ee8b8aca21a47'
+          }
+          $folder = "clang+llvm-21.1.8-$cpu-pc-windows-msvc"
+          $url = "https://github.com/llvm/llvm-project/releases/download/llvmorg-21.1.8/$folder.tar.xz"
+          $archive = "$env:RUNNER_TEMP/llvm.tar.xz"
+          curl.exe -fLsS --retry 3 --max-time 480 -o $archive $url
+          if ($LASTEXITCODE -ne 0 -or (Get-FileHash $archive -Algorithm SHA256).Hash -ne $hash[$cpu]) { throw 'LLVM archive could not be verified' }
+          $root = 'C:\fb-toolchain'
+          New-Item -ItemType Directory -Path $root | Out-Null
+          tar.exe -xf $archive -C $root "$folder/bin" "$folder/lib/clang"
+          if ($LASTEXITCODE -ne 0) { throw 'LLVM extraction failed' }
+          $llvm = "$root\$folder"
+          & "$llvm\bin\clang++.exe" --version
+          if ($LASTEXITCODE -ne 0) { throw 'clang++ did not start' }
+          "LLVM_HOME=$llvm" >> $env:GITHUB_ENV
+          "ESHKOL_CXX_COMPILER=$llvm\bin\clang++.exe" >> $env:GITHUB_ENV
+          "$llvm\bin" >> $env:GITHUB_PATH
       - name: Install Eshkol Lite
         if: runner.os != 'Windows'
         shell: bash
