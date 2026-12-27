@@ -1,4 +1,5 @@
 """Full-row native/WASM comparison and a real browser download, entirely offline."""
+import os
 import argparse
 import json
 import math
@@ -20,7 +21,7 @@ def test(out):
         '\n'.join(f'{i},{i*i}' for i in range(60))
     ]
     with sync_playwright() as pw:
-        browser=pw.chromium.launch(channel='chrome',headless=True,timeout=180000,
+        browser=pw.chromium.launch(channel=None if os.environ.get('FIELDBOOK_CHROMIUM') else 'chrome',headless=True,timeout=180000,
                                    args=['--disable-background-networking'])
         page=browser.new_page(accept_downloads=True,service_workers='block')
         page.route('**/*',lambda r:r.continue_() if r.request.url.startswith(('file://','data:')) else r.abort())

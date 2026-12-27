@@ -1,6 +1,7 @@
 name: Fieldbook checks
 on:
   push:
+    branches: [main]
   pull_request:
   workflow_dispatch:
 
@@ -9,26 +10,38 @@ permissions:
 
 jobs:
   native:
+    name: ${{ matrix.target }}
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-24.04, macos-15, windows-2022]
+        include:
+          - {os: ubuntu-24.04, target: linux-x64, arch: x64}
+          - {os: ubuntu-24.04-arm, target: linux-arm64, arch: arm64}
+          - {os: windows-2022, target: windows-x64, arch: x64}
+          - {os: windows-11-arm, target: windows-arm64, arch: arm64}
+          - {os: macos-15-intel, target: macos-x64, arch: x64}
+          - {os: macos-15, target: macos-arm64, arch: arm64}
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 25
+    timeout-minutes: 30
+    env:
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+      FIELDBOOK_CHROMIUM: '1'
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           path: fieldbook
           persist-credentials: false
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           repository: tsotchke/eshkol
           ref: 44441fc123d1ad4249f29c615405ec7862439f01
           path: eshkol
           persist-credentials: false
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: '3.12'
+          architecture: ${{ matrix.arch }}
       - name: Install Eshkol Lite
         if: runner.os != 'Windows'
         shell: bash
@@ -54,7 +67,16 @@ jobs:
       - name: Run browser and local frontend
         run: |
           python -m pip install playwright==1.59.0
+          python -m playwright install chromium
           python fieldbook/tests/browser.py build
           python fieldbook/tests/roundtrip.py build
       - name: Replay exported checks through the installed compiler
         run: python fieldbook/tests/acceptance.py --out build --phase exports
+      - name: Check architecture and replay the restored packages
+        run: python fieldbook/tests/package.py build ${{ matrix.target }}
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Fieldbook-${{ matrix.target }}
+          path: build/artifacts/
+          if-no-files-found: error
+          retention-days: 14

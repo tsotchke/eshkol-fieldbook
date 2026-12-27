@@ -1,4 +1,5 @@
 """Check the actual offline UI and the local native browser frontend."""
+import os
 import argparse, json, re, subprocess, sys, threading
 from pathlib import Path
 from playwright.sync_api import sync_playwright, expect
@@ -133,7 +134,7 @@ def main():
     sys.path.insert(0,str(build/'native'))
     out=build/'ui-tests';out.mkdir(exist_ok=True)
     with sync_playwright() as pw:
-        browser=pw.chromium.launch(channel='chrome',headless=True,timeout=180000,args=['--disable-background-networking'])
+        browser=pw.chromium.launch(channel=None if os.environ.get('FIELDBOOK_CHROMIUM') else 'chrome',headless=True,timeout=180000,args=['--disable-background-networking'])
         if opts.mode!='web':
             import fieldbook
             with fieldbook.make_server() as server:
