@@ -37,6 +37,9 @@ async function evaluateTrial(limit){
   if(!native)return webRun(script(selected,true,limit));
   // Only bounded numeric input crosses the bridge. No code or paths.
   const input=[String(data.length),String(selected),number(limit),...data.flat().map(number)].join('\n')+'\n';
+  return nativeRequest(input)
+}
+async function nativeRequest(input){
   if(mac)return JSON.parse(await window.webkit.messageHandlers.measure.postMessage(input));
   const response=await fetch(location.pathname,{method:'POST',headers:{'Content-Type':'text/plain','X-Fieldbook':'1'},body:input});
   if(!response.ok)throw Error('Native calculation failed. Check the input.');
@@ -178,7 +181,11 @@ $('limit').oninput=updateCheck;
 function exportBox(content,filename){
   $('saved').value=content;
   $('exportDesc').textContent='Save or copy this file as '+filename+'. It includes the result or the input table for the selected trial.';
+
   $('replay').hidden=filename.endsWith('.json');
+  $('replay').querySelector('code').textContent='eshkol-run -r '+filename;
+  if(filename==='baseline.fieldbook.json')$('exportDesc').textContent='This data file contains the reference and limits only. Reopen it here or use fieldbook.py replay with the next CSV.';
+  if(filename==='comparison.esk')$('exportDesc').textContent='This program includes both tables and their limits. A change outside tolerance exits with code 1.';
   $('download').hidden=mac;$('saveLocal').hidden=!mac;
   $('download').href='data:text/plain;charset=utf-8,'+encodeURIComponent(content);
   $('download').download=filename;$('download').textContent='Download '+filename;
@@ -221,4 +228,3 @@ async function start(){
    await recompute()
  }catch(err){$('status').className='err';$('status').textContent='Cannot start Eshkol: '+err.message}
 }
-start();

@@ -1,0 +1,204 @@
+// Run the comparison kernel once per revision. Numeric literals only enter source.
+(()=>{
+const kernel=@@COMPARE@@, initial=@@REFERENCE@@, changed=@@REVISION@@;
+const scale=1000000;
+const csv=table=>table.map(row=>row.map(decimalText).join(',')).join('\n');
+let record=null,ordinal=0,generation=0,pendingRead=0;
+const ui=id=>$('cmp'+id);
+const referenceInputs=['Ref','New','Atol','Rtol'];
+function micro(s){
+  if(typeof s!=='string'||!(/^[+-]?(?:[0-9]{1,9}(?:\.[0-9]{1,6})?|\.[0-9]{1,6})$/).test(s))
+    throw Error('Use plain decimals with up to nine integer and six fractional digits.');
+  const [whole,frac='']=s.replace(/^[+-]/,'').split('.');
+  return (Number(whole)*scale+Number(frac.padEnd(6,'0')))*(s.startsWith('-')?-1:1);
+}
+function decimalText(n){
+  const whole=Math.floor(Math.abs(n)/scale);
+  const fraction=String(Math.abs(n)%scale).padStart(6,'0').replace(/0+$/,'');
+  return (n<0?'-':'')+whole+(fraction?'.'+fraction:'')
+}
+function parseRows(values){
+  if(!Array.isArray(values)||values.length<2||values.length>60)throw Error('Use 2–60 rows per table.');
+  const parsed=[];
+  for(const [i,p] of values.entries()){
+    if(!Array.isArray(p)||p.length!==2)throw Error('Expected x,y on row '+(i+1)+'.');
+    const [x,y]=p.map(micro);
+    if(i>0&&x<=parsed[i-1][0])throw Error('Row '+(i+1)+' needs a strictly increasing x.');
+    parsed.push([x,y])
+  }
+  return parsed
+}
+function parseTable(text){
+  return parseRows(text.trim().split(/\r?\n/).map(s=>s.split(',').map(v=>v.trim())))
+}
+function checkRule(a,r){
+  if(a<0||r<0||r>scale)throw Error('Use a nonnegative absolute limit and a fraction from 0 to 1.')
+}
+function readTable(){
+  const ref=parseTable(ui('Ref').value), next=parseTable(ui('New').value);
+  if(ref.length!==next.length)throw Error('Different row counts. Align both grids before comparing.');
+  ref.forEach(([x],i)=>{if(x!==next[i][0])throw Error('Grid mismatch on row '+(i+1)+' ('+decimalText(x)+' vs '+decimalText(next[i][0])+').')});
+  const a=micro(ui('Atol').value.trim()),r=micro(ui('Rtol').value.trim());
+  checkRule(a,r);
+  return {ref,next,a,r}
+}
+function sourceFor({ref,next,a,r}, enforce){
+  const vec=(name,t,col)=>'(define '+name+' (vector '+t.map(p=>p[col]).join(' ')+'))';
+  return [';; Fieldbook comparison. x, y and absolute tolerance are in millionths.',
+      ';; Relative tolerance is in parts per million. Equality passes.',
+      '(define enforce? '+(enforce?'#t':'#f')+')','(define atol '+a+')','(define rtol '+r+')',
+      vec('x-ref',ref,0),vec('y-ref',ref,1),vec('x-new',next,0),vec('y-new',next,1),kernel].join('\n')
+}
+function verify(d,{ref,next,a,r}){
+  if(d.schema!=='fieldbook.compare/1'||d.scale!==scale||d.atol!==a||d.rtol!==r||
+    !Array.isArray(d.rows)||d.rows.length!==ref.length)throw Error('Incomplete engine result.');
+  let count=0,first=-1,worst=-1,over=0;
+  for(const [i,row] of d.rows.entries()){
+    const [x,y]=ref[i],v=next[i][1];
+    const limit=a+Number(BigInt(Math.abs(y))*BigInt(r)/1000000n);
+    if(!Array.isArray(row)||row.length!==5||!row.every(Number.isSafeInteger)||
+       row.some((n,j)=>n!==[x,y,v,v-y,limit][j]))throw Error('Engine mismatch at row '+(i+1)+'.');
+    const excess=Math.abs(v-y)-limit;
+    if(excess>0){count++;if(first<0)first=i}
+    if(excess>over){over=excess;worst=i}
+  }
+  if(d.first!==first||d.worst!==worst||d.outside!==count||d.status!==(count?'review':'pass'))
+    throw Error('Inconsistent verdict. No check was saved.')
+}
+function state(status,label){
+  ui('Status').dataset.verdict=status;ui('Status').textContent=label
+}
+function invalidate(message='',loading=false){
+  ++generation;record=null;
+  ui('Blank').hidden=false;ui('Data').hidden=true;ui('Output').hidden=true;
+  ui('Run').disabled=loading;
+  state(loading?'busy':message?'invalid':'idle',loading?'Working…':message?'Cannot compare':'Changed');
+  ui('Prompt').textContent=loading?'Computing changes…':message?'Check your inputs':'Ready to compare';
+  ui('Message').textContent=message||(loading?'':'Run the comparison to refresh the result.')
+}
+async function compare(){
+  invalidate('',true);
+  const id=generation;
+  try{
+    const t=readTable(),{ref,next,a,r}=t;
+    const wire=['compare',ref.length,a,r,...ref.flatMap((p,i)=>[...p,...next[i]])].join('\n')+'\n';
+    const d=native?await nativeRequest(wire):webRun(sourceFor(t,false));
+    if(id!==generation)return;
+    verify(d,t);record={d,t};
+    ui('Count').textContent=d.outside+' of '+ref.length;
+    ui('Summary').textContent=d.outside?'First outside at x = '+decimalText(d.rows[d.first][0])+
+      '. Largest excess at x = '+decimalText(d.rows[d.worst][0])+'.':'All changes fall within their limits.';
+    ui('Slide').max=ref.length-1;
+    ui('Data').hidden=false;ui('Blank').hidden=true;ui('Output').hidden=false;
+    ui('First').disabled=ui('Worst').disabled=!d.outside;
+    state(d.status,d.outside?'Review · exit 1':'Pass · exit 0');
+    ui('Table').innerHTML=d.rows.map(([x,b,c,v,l],i)=>{
+      const fail=Math.abs(v)>l;
+      return '<tr class="'+(fail?'bad':'')+'"><td>'+(i+1)+'</td>'+
+        [x,b,c,v,l].map(n=>'<td>'+decimalText(n)+'</td>').join('')+
+        '<td>'+(fail?'Review':'Pass')+'</td></tr>'
+    }).join('');
+    inspect(Math.max(0,d.worst))
+  }catch(e){if(id===generation)invalidate(e.message)}
+  finally{if(id===generation)ui('Run').disabled=false}
+}
+function inspect(i){
+  if(!record)return;
+  const rows=record.d.rows, last=rows.length-1;
+  ordinal=Math.max(0,Math.min(i,last));
+  const row=rows[ordinal];
+  ui('Slide').value=ordinal;
+  ui('Prev').disabled=ordinal===0;ui('Next').disabled=ordinal===last;
+  ui('Point').textContent='Row '+(ordinal+1)+' · x = '+decimalText(row[0]);
+  ['B','C','D','T'].forEach((name,j)=>ui(name).textContent=decimalText(row[j+1]));
+  const max=Math.max(1,...rows.map(r=>Math.max(Math.abs(r[3]),r[4])))*1.14;
+  const x=j=>90+515*(rows[j][0]-rows[0][0])/(rows[last][0]-rows[0][0]),y=v=>143-109*v/max;
+  const path=(r,j)=>x(j)+','+y(r[4]);
+  let drawing='<path d="M90 34 H605 M90 143 H605 M90 252 H605" stroke="#b9c7bd"/>'+
+    '<polygon fill="#b4dfcd" opacity=".6" points="'+rows.map(path).join(' ')+' '+
+     rows.map((r,j)=>x(j)+','+y(-r[4])).reverse().join(' ')+'"/>';
+  for(const v of [-max,0,max])drawing+='<text x="81" text-anchor="end" y="'+(y(v)+5)+'">'+Number((v/scale).toPrecision(2))+'</text>';
+  drawing+='<text x="90" y="287">'+decimalText(rows[0][0])+'</text><text x="605" y="287" text-anchor="end">'+decimalText(rows[last][0])+'</text>';
+  drawing+='<polyline fill="none" stroke="#486660" stroke-width="2" points="'+rows.map((r,j)=>x(j)+','+y(r[3])).join(' ')+'"/>';
+  drawing+='<line x1="'+x(ordinal)+'" x2="'+x(ordinal)+'" y1="22" y2="258" stroke="#172d32" stroke-dasharray="4 3"/>';
+  rows.forEach((r,j)=>{
+    const fail=Math.abs(r[3])>r[4],current=j===ordinal;
+    drawing+='<g transform="translate('+x(j)+' '+y(r[3])+')">';
+    if(current)drawing+='<circle r="12" fill="white" stroke="#132d2a" stroke-width="2"/>';
+    drawing+=fail?'<path d="M0 -8 L8 0 L0 8 L-8 0 Z" fill="#bc401b"/>':'<rect x="-5" y="-5" width="10" height="10" fill="#006959"/>';
+    drawing+='</g>'
+  });
+  ui('Chart').innerHTML=drawing
+}
+
+function example(){
+  pendingRead++;ui('Ref').value=initial;ui('New').value=changed;
+  ui('Atol').value='0.02';ui('Rtol').value='0.01';compare()
+}
+function mode(on){
+  $('measurePage').hidden=$('measureActions').hidden=$('reset').hidden=on;
+  $('comparePage').hidden=!on;
+  $('measureMode').setAttribute('aria-pressed',String(!on));
+  $('compareMode').setAttribute('aria-pressed',String(on));
+  if(on&&!ui('Ref').value&&!ui('New').value&&generation===0)example()
+}
+function loadRule(s){
+  const b=JSON.parse(s);
+  // All leaf values in this format are decimals or the fixed schema ID.
+  // Exactly four separators also rules out duplicate keys swallowed by JSON.parse.
+  if(!b||b.schema!=='fieldbook.baseline/1'||Object.keys(b).sort().join(',')!=='atol,reference,rtol,schema'||
+     (s.match(/:/g)||[]).length!==4)throw Error('Choose a fieldbook.baseline/1 JSON file with exactly four fields.');
+  const t=parseRows(b.reference),a=micro(b.atol),r=micro(b.rtol);checkRule(a,r);
+  ui('Ref').value=csv(t);ui('Atol').value=decimalText(a);ui('Rtol').value=decimalText(r);
+  ui('New').value='';
+  invalidate();ui('Message').textContent='Baseline restored. Open or paste the next candidate table.'
+}
+async function readFile(input,kind){
+  const file=input.files[0];if(!file)return;
+  const token=++pendingRead;
+  input.value='';invalidate('',true);
+  try{
+    if(file.size>8192)throw Error('Input exceeds 8192 bytes.');
+    const text=new TextDecoder('utf-8',{fatal:true}).decode(await file.arrayBuffer());
+    if(token!==pendingRead)return;
+    if(kind==='Rule')loadRule(text);
+    else{const values=parseTable(text);ui(kind).value=csv(values);invalidate()}
+  }catch(e){if(token===pendingRead)invalidate(e.message)}
+}
+$('measureMode').onclick=()=>mode(false);
+$('compareMode').onclick=()=>mode(true);
+ui('Engine').textContent=native?'Native Eshkol':'Eshkol WebAssembly';
+ui('Run').onclick=()=>compare();
+ui('Example').onclick=example;
+ui('LoadRule').onclick=()=>ui('Rule').click();
+ui('Rule').onchange=e=>readFile(e.target,'Rule');
+for(const id of ['Ref','New']){
+  $('open'+id).onclick=()=>$('load'+id).click();
+  $('load'+id).onchange=e=>readFile(e.target,id)
+}
+for(const name of referenceInputs)ui(name).oninput=()=>{pendingRead++;invalidate()};
+ui('Prev').onclick=()=>inspect(ordinal-1);
+ui('Next').onclick=()=>inspect(ordinal+1);
+ui('Slide').oninput=()=>inspect(Number(ui('Slide').value));
+ui('First').onclick=()=>inspect(record.d.first);
+ui('Worst').onclick=()=>inspect(record.d.worst);
+ui('Chart').onclick=e=>{
+  if(!record)return;
+  const rect=ui('Chart').getBoundingClientRect(),fraction=((e.clientX-rect.left)*640/rect.width-90)/515;
+  const rows=record.d.rows,target=rows[0][0]+fraction*(rows[rows.length-1][0]-rows[0][0]);
+  let j=0;
+  for(let i=1;i<rows.length;i++)if(Math.abs(rows[i][0]-target)<Math.abs(rows[j][0]-target))j=i;
+  inspect(j)
+};
+ui('Save').onclick=()=>{
+  const {ref,a,r}=record.t;
+  const b={schema:'fieldbook.baseline/1',atol:decimalText(a),rtol:decimalText(r),reference:ref.map(p=>p.map(decimalText))};
+  exportBox(JSON.stringify(b,null,2)+'\n','baseline.fieldbook.json')
+};
+ui('Json').onclick=()=>exportBox(JSON.stringify(record.d,null,2)+'\n','comparison.json');
+ui('Esk').onclick=()=>exportBox(sourceFor(record.t,true),'comparison.esk');
+start().then(()=>{
+  $('compareMode').disabled=!(native||vm);
+  if(location.hash==='#compare'&&!$('compareMode').disabled)mode(true)
+})
+})();

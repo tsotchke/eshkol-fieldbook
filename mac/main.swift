@@ -11,28 +11,37 @@ func trace(_ text: String) {
 enum TrialError: Error { case malformed, engineFailed }
 
 func compute(_ input: String) throws -> String {
-    let values = input.split(separator: "\n", omittingEmptySubsequences: false)
-    guard input.utf8.count <= 6000, values.last == "", values.count >= 14,
-          let count = Int(values[0]), (5...60).contains(count), values.count == count*2+4,
-          let index = Int(values[1]), (1..<(count-1)).contains(index),
-          values.dropLast().allSatisfy({ field in
-            field.count <= 20 && field.allSatisfy({ "0123456789.-".contains($0) })
-                && Double(field)?.isFinite == true
-          }) else { throw TrialError.malformed }
+    let comparing = input.hasPrefix("compare\n")
+    let request = comparing ? String(input.dropFirst(8)) : input
+    let values = request.split(separator:"\n", omittingEmptySubsequences:false)
+    guard request.utf8.count <= 6000, values.last == "", values.count >= 4,
+          let count = Int(values[0]), count <= 60, count >= 2 else {throw TrialError.malformed}
+    if comparing {
+        guard values.count == count*4+4,
+              values.dropLast().allSatisfy({ $0.count <= 16 && Int64($0) != nil })
+            else {throw TrialError.malformed}
+    } else {
+        guard count >= 5, values.count == count*2+4,
+              let index = Int(values[1]), (1..<(count-1)).contains(index),
+              values.dropLast().allSatisfy({ field in
+                field.count <= 20 && field.allSatisfy({ "0123456789.-".contains($0) })
+                    && Double(field)?.isFinite == true
+              }) else {throw TrialError.malformed}
+    }
     let process = Process(), stdin = Pipe(), stdout = Pipe()
     process.executableURL = Bundle.main.executableURL!.deletingLastPathComponent()
-        .appendingPathComponent("fieldbook-engine")
+        .appendingPathComponent(comparing ? "fieldbook-compare" : "fieldbook-engine")
     process.standardInput = stdin
     process.standardOutput = stdout
     process.standardError = FileHandle.nullDevice
     try process.run()
-    try stdin.fileHandleForWriting.write(contentsOf: Data(input.utf8))
+    try stdin.fileHandleForWriting.write(contentsOf: Data(request.utf8))
     try stdin.fileHandleForWriting.close()
     let data = stdout.fileHandleForReading.readDataToEndOfFile()
     process.waitUntilExit()
     guard process.terminationReason == .exit, [0,1].contains(process.terminationStatus),
           let response = try JSONSerialization.jsonObject(with: data) as? [String:Any],
-          response["schema"] as? String == "fieldbook/1",
+          response["schema"] as? String == (comparing ? "fieldbook.compare/1" : "fieldbook/1"),
           let status = response["status"] as? String,
           (process.terminationStatus == 1 ? status == "review" : ["measured","pass"].contains(status)),
           let result = String(data:data, encoding:.utf8) else { throw TrialError.engineFailed }
@@ -109,7 +118,7 @@ final class Controller: NSObject, NSApplicationDelegate, WKNavigationDelegate, W
             return
         }
         guard !testing, message.name=="save", let body=message.body as? [String:String],
-              let name=body["name"], ["experiment.esk","result.json"].contains(name),
+              let name=body["name"], ["experiment.esk","result.json","baseline.fieldbook.json","comparison.json","comparison.esk"].contains(name),
               let text=body["content"], text.utf8.count<=64000 else {
             replyHandler(nil,"Unexpected request");return
         }
@@ -165,7 +174,18 @@ final class Controller: NSObject, NSApplicationDelegate, WKNavigationDelegate, W
         q('dismiss').click();q('reset').click();
         await waitFor(()=>!q('take').disabled);
         if(!q('dataset').textContent.includes('NIST')||!q('check').hidden)throw new Error('reset mismatch');
-        return 'PASS WKWebView + native Eshkol: NIST, review, custom, export source, reset'
+        q('compareMode').click();
+        await waitFor(()=>q('cmpStatus').dataset.verdict==='review');
+        if(q('cmpCount').textContent!=='3 of 11')throw new Error('comparison mismatch');
+        q('cmpSave').click();
+        if(JSON.parse(q('saved').value).schema!=='fieldbook.baseline/1')throw new Error('baseline mismatch');
+        q('dismiss').click();
+        q('cmpAtol').value='0.11'; q('cmpAtol').dispatchEvent(new Event('input'));
+        q('cmpRun').click();
+        await waitFor(()=>q('cmpStatus').dataset.verdict==='pass');
+        q('measureMode').click();
+        if(!q('dataset').textContent.includes('NIST'))throw new Error('mode switch failed');
+        return 'PASS WKWebView + native Eshkol: NIST, review, custom, export source, reset, compare, baseline, tolerance, return'
         """
         view.callAsyncJavaScript(actions,arguments:[:],in:nil,in:.page) { result in
             switch result {

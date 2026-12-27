@@ -86,6 +86,42 @@ def test_exports(args):
         print('PASS:',label,'exit',expected,', '.join(engines))
 
 
+def test_comparison_exports(args):
+    ui=build/'ui-tests'
+    def verify(cmd,expected):
+        proc=subprocess.run(cmd,env=env if cmd[0]==vm else None,cwd=work,
+                            text=True,capture_output=True,timeout=50)
+        assert proc.returncode==expected,(cmd,proc.returncode,proc.stdout[:150],proc.stderr[-240:])
+        data=json.loads(proc.stdout)
+        assert data['schema']=='fieldbook.compare/1'
+        assert data['status']==('review' if expected else 'pass')
+        return data
+
+    vm=args.vm.resolve() if args.vm else None
+    env=dict(os.environ,ESHKOL_VM_NO_DISASM='1')
+    if args.lib:env['ESHKOL_PATH']=str(args.lib.resolve())
+    report=json.loads((ui/'wasm1280-compare.json').read_text())
+    call=cli[:2]
+    examples=build/'native'/'examples'
+    baseline=ui/'wasm1280-rule.json'
+    replay=verify(call+['replay',baseline,examples/'revision.csv'],1)
+    assert replay==report
+    verify(call+['replay',baseline,examples/'baseline.csv'],0)
+    for label,expected in [('compare',1),('equal',0)]:
+        snapshot=ui/('wasm1280-'+label+'.esk')
+        obj=work/('snapshot-'+label+('.exe' if os.name=='nt' else ''))
+        subprocess.run([args.compiler,'-o',str(obj),str(snapshot)],cwd=work,check=True,timeout=60)
+        doc=verify([args.compiler,'-r',snapshot],expected)
+        assert doc==verify([str(obj)],expected)
+        if vm:assert doc==verify([vm,snapshot],expected)
+        if expected:assert doc==report
+        else:
+            assert doc==verify(call+['compare',examples/'baseline.csv',examples/'revision.csv',
+                                     '--atol','0.11','--rtol','0.01'],0)
+        print('PASS: comparison snapshot',label,'exit',expected,'JIT, AOT, CLI',
+              'standalone' if vm else '(standalone not requested)')
+
+
 if __name__=='__main__':
     if not __debug__:
         raise SystemExit('Tests require Python assertions enabled')
@@ -101,4 +137,6 @@ if __name__=='__main__':
     work.mkdir(exist_ok=True)
     cli=[sys.executable,str(build/'native/fieldbook.py'),'check']
     if args.phase!='exports':test_cli()
-    if args.phase!='cli':test_exports(args)
+    if args.phase!='cli':
+        test_exports(args)
+        test_comparison_exports(args)

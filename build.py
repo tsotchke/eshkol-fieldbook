@@ -31,8 +31,11 @@ def render(mode, eshkol):
     template = contents('ui/index.html')
     points = [[float(n) for n in line.split(',')] for line in
               contents('examples/pontius.csv').splitlines()]
-    app = contents('ui/app.js.in')
+    app = contents('ui/app.js.in')+'\n'+contents('ui/compare.js.in')
     for key, value in {
+        'COMPARE':quoted(contents('src/compare.esk')),
+        'REFERENCE':quoted(contents('examples/baseline.csv').strip()),
+        'REVISION':quoted(contents('examples/revision.csv').strip()),
         'PROGRAM':quoted(contents('src/model.esk')), 'CONTEXT':quoted(mode),
         'SAMPLE':quoted(points), 'WASM':pack(vm_asset('wasm')),
         'PACK':pack(subprocess.check_output(['git','-C',str(eshkol),'show',
@@ -52,12 +55,13 @@ def desktop(out, eshkol, engine, test):
     for d in [mac, resources]:
         d.mkdir(exist_ok=True, parents=True)
     shutil.copy2(engine,mac/'fieldbook-engine')
+    shutil.copy2(engine.with_name('fieldbook-compare'),mac/'fieldbook-compare')
     shutil.copy2(ROOT/'LICENSE', resources)
     (resources/'index.html').write_text(render('mac',eshkol),encoding='utf-8')
     (app/'Contents/Info.plist').write_bytes(plistlib.dumps({
         'CFBundleName':'Fieldbook','CFBundleDisplayName':'Eshkol Fieldbook',
         'CFBundleExecutable':'Fieldbook', 'CFBundleIdentifier':'org.eshkol.fieldbook',
-        'CFBundlePackageType':'APPL','CFBundleShortVersionString':'0.1.0',
+        'CFBundlePackageType':'APPL','CFBundleShortVersionString':'0.2.0',
         'CFBundleVersion':'1','LSMinimumSystemVersion':'13.0',
         'NSHighResolutionCapable':True, 'NSPrincipalClass':'NSApplication'}))
     subprocess.run(['swiftc','-O','-swift-version','5',str(ROOT/'mac/main.swift'),
@@ -100,8 +104,12 @@ def main():
     src=out/'fieldbook-engine.esk'
     src.write_text(contents('src/input.esk')+'\n'+contents('src/model.esk'),encoding='utf-8')
     subprocess.run([args.compiler,'-o',str(engine),str(src)],cwd=out,check=True)
+    comparison=dest/('fieldbook-compare.exe' if os.name=='nt' else 'fieldbook-compare')
+    cmp_src=out/'fieldbook-compare.esk'
+    cmp_src.write_text(contents('src/compare-input.esk')+'\n'+contents('src/compare.esk'),encoding='utf-8')
+    subprocess.run([args.compiler,'-o',str(comparison),str(cmp_src)],cwd=out,check=True)
     (dest/'local.html').write_text(render('local',args.eshkol),encoding='utf-8')
-    for name in ['fieldbook.py','LICENSE']:
+    for name in ['fieldbook.py','comparison.py','LICENSE']:
         shutil.copy2(ROOT/name,dest)
     shutil.copytree(ROOT/'examples',dest/'examples',dirs_exist_ok=True)
     if args.mac:

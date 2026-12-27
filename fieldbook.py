@@ -10,6 +10,7 @@ import secrets
 import subprocess
 import sys
 import webbrowser
+import comparison
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 HERE = Path(__file__).resolve().parent
@@ -62,6 +63,8 @@ def check(index, bound, points):
 
 
 def run_request(body):
+    if body.startswith(b'compare\n'):
+        return comparison.wire_request(body[8:])
     fields = body.decode('ascii').splitlines()
     if len(fields) < 3 or len(fields) > 123 or len(fields) != 3 + 2*int(fields[0]):
         raise ValueError('Malformed table.')
@@ -133,7 +136,10 @@ def main():
     run.add_argument('--all', action='store_true', help='Include all possible choices')
     serve = sub.add_parser('serve', help='Open the native engine in a local browser')
     serve.add_argument('--no-open', action='store_true')
+    comparison.commands(sub)
     args = parser.parse_args()
+    if args.cmd in ('compare','replay'):
+        return comparison.main(args)
     if args.cmd == 'serve':
         with make_server() as server:
             url = 'http://'+server.hostport+server.route

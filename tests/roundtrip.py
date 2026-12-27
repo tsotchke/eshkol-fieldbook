@@ -53,6 +53,21 @@ def test(out):
         path=out/'ui-tests'/'actual-download.esk'
         event.value.save_as(path)
         assert path.read_bytes()==(out/'ui-tests'/'native-review.esk').read_bytes()
+        page.locator('#dismiss').click()
+        page.locator('#compareMode').click()
+        expect(page.locator('#cmpStatus')).to_have_attribute('data-verdict','review')
+        for btn,exported,prev in [('cmpSave','baseline.fieldbook.json','native-rule.json'),
+                                  ('cmpEsk','comparison.esk','native-compare.esk'),
+                                  ('cmpJson','comparison.json','native-compare.json')]:
+            page.locator('#'+btn).click()
+            with page.expect_download(timeout=60000) as event:
+                page.locator('#download').click()
+            assert event.value.suggested_filename==exported
+            path=out/'ui-tests'/exported
+            event.value.save_as(path)
+            assert path.read_bytes()==(out/'ui-tests'/prev).read_bytes()
+            page.locator('#dismiss').click()
+        print('PASS baseline, comparison program and JSON downloads')
         browser.close()
     print('PASS',count,'fits,',count*5,'fields and downloaded file equality',flush=True)
 

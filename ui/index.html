@@ -2,7 +2,7 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>One More Measurement · Eshkol Fieldbook</title>
+<title>Eshkol Fieldbook · Experiments and comparisons</title>
 <!-- Bundled Eshkol VM
 @@NOTICE@@
 -->
@@ -62,9 +62,57 @@ footer{border-top:1px solid var(--rule);padding-top:14px;margin-top:16px}
 #loader{max-width:100%;margin-top:8px}
 #saveLocal{background:var(--ink);color:white}
 :focus-visible{outline:3px solid var(--red);outline-offset:3px}
+nav{display:flex;flex-wrap:wrap;gap:5px}
+nav button{border:none;font-weight:500;padding:9px 12px}
+nav button[aria-pressed=true]{background:var(--ink);color:white}
+nav button[aria-pressed=true]:hover:not(:disabled){background:var(--teal)}
+section[hidden],[hidden]{display:none!important}
+.cmp-tools{margin:22px 0 13px}
+#cmpEngine{color:var(--teal)}
+.compareGrid{display:grid;grid-template-columns:minmax(0,1.62fr) minmax(365px,1fr);border-block:1px solid var(--rule);background:#fffef9}
+.compareGrid>section,.compareGrid>aside{padding:22px;min-width:0}
+.compareGrid>aside{border-left:1px solid var(--rule);background:#e8eee7}
+.compareGrid button{font-size:14px;padding:7px 10px}
+#cmpStatus{font:600 14px -apple-system,BlinkMacSystemFont,Arial,sans-serif;color:var(--muted);padding:5px 12px;border-radius:20px}
+#cmpStatus[data-verdict=pass]{color:#005145;background:#dceee7}
+#cmpStatus[data-verdict=review],#cmpStatus[data-verdict=invalid]{background:#ffe4d2;color:#9a3215}
+.cmpMetric{margin:6px 0 5px;font-size:clamp(25px,3.1vw,40px)}
+#cmpChart{width:100%;margin:12px 0 0}
+#cmpChart text{font-size:14px}
+#cmpBlank{padding:70px 0}
+#cmpPrompt{font-size:32px}
+.pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:13px}
+.pair .bar{display:block}
+.pair button{margin:4px 0}
+.pair textarea{height:178px;min-height:86px;font:14px/1.4 Menlo,monospace;margin:4px 0 9px;padding:10px;white-space:pre;overflow:auto;resize:vertical}
+.pair input[type=text]{width:100%;background:#fffefa;border:1px solid #a2b2aa;padding:9px;border-radius:4px;margin-top:6px}
+#cmpRun{width:100%;font-size:16px;font-weight:600;padding:13px;margin:10px 0}
+#cmpCaps{margin:12px 0}
+.probe{margin:12px 0 0}
+.figures{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:1px solid var(--rule);padding-top:10px;font-size:14px;color:var(--muted);gap:10px}
+.figures b{display:block;font-size:18px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;color:var(--ink)}
+.shortcuts{margin-top:14px}#cmpOutput{padding:22px 0 12px}
+#cmpOutput .buttons{margin:12px 0 2px}
+.tablewrap{overflow:auto}
+table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+th,td{padding:10px 8px;text-align:right;border-bottom:1px solid var(--rule);white-space:nowrap}
+td:last-child{text-align:left}
+tr.bad td:last-child{color:var(--red);font-weight:bold}
+@media(max-width:900px){
+.compareGrid{grid-template-columns:1fr}
+.compareGrid>aside{border:0;border-top:1px solid var(--rule)}
+.compareGrid>section,.compareGrid>aside{padding:17px 12px}
+.figures{grid-template-columns:repeat(2,minmax(0,1fr))}
+#cmpChart text{font-size:20px}
+#cmpPoint{font-size:13px;font-weight:600}
+.pair{gap:9px}
+}
 </style>
 <main>
-<header><div class="brand">∂ Eshkol <b>Fieldbook</b></div><div class="buttons"><button id="input">Try your data</button><button id="save" class="main" disabled>Export .esk</button></div></header>
+<header><div class="brand">∂ Eshkol <b>Fieldbook</b></div>
+<nav aria-label="Workspace"><button id="measureMode" aria-pressed="true">Experiment</button><button id="compareMode" aria-pressed="false" disabled>Compare revisions</button></nav>
+<div class="buttons" id="measureActions"><button id="input">Try your data</button><button id="save" class="main" disabled>Export .esk</button></div></header>
+<section id="measurePage">
 <h1>One more <em>measurement</em></h1>
 <p class="lede" id="intro"></p>
 <div class="grid">
@@ -104,6 +152,58 @@ footer{border-top:1px solid var(--rule);padding-top:14px;margin-top:16px}
 <p>Let <i>t</i> run from 0 to 1 between the endpoints. The straight line uses <i>t</i>. The curved model uses <i>t + b · t(1−t)</i>. Eshkol differentiates the response with respect to <i>b</i> and looks for the largest absolute slope. In a tie it picks the lower input.</p>
 <p class="small">This assumes exact endpoints and equally noisy, equally costly readings. It optimizes sensitivity, not the error on the hidden data.</p></section></div>
 <details><summary>Inspect the Eshkol program for this trial</summary><p class="small">The source includes every reading. Save the file and rerun it locally with <code>eshkol-run -r experiment.esk</code>.</p><pre id="src"></pre></details>
+</section>
+<section id="comparePage" hidden>
+<h1>Compare <em>revisions</em></h1>
+<p class="lede">Which readings changed enough to matter? Compare two tables on the same x values, then save the baseline for the next revision.</p>
+<div class="cmp-tools bar">
+  <div class="buttons"><button id="cmpLoadRule">Open baseline</button><button id="cmpExample">Restore example</button></div>
+  <span id="cmpEngine" class="small"></span>
+</div>
+<input type="file" id="cmpRule" accept=".json,application/json" hidden>
+<div class="compareGrid">
+ <section id="cmpView">
+  <div class="bar"><span class="kicker">Candidate − baseline</span><strong id="cmpStatus" role="status" data-verdict="idle">Ready</strong></div>
+  <div id="cmpData" hidden>
+    <h2 class="cmpMetric"><span id="cmpCount"></span> outside tolerance</h2>
+    <p class="small" id="cmpSummary"></p>
+    <svg id="cmpChart" viewBox="0 0 640 302" role="img" aria-label="Signed changes relative to the allowed band"></svg>
+    <div class="legend"><span>■ Within limits</span><span>◆ Outside limits</span></div>
+    <div class="bar probe"><button id="cmpPrev" aria-label="Previous row">←</button><label id="cmpPoint" for="cmpSlide"></label><button id="cmpNext" aria-label="Next row">→</button></div>
+    <input id="cmpSlide" type="range" min="0" max="10" step="1" aria-label="Inspect comparison row">
+    <div class="figures" aria-live="polite">
+      <div>Baseline<b id="cmpB"></b></div><div>Candidate<b id="cmpC"></b></div>
+      <div>Change<b id="cmpD"></b></div><div>Allowed<b id="cmpT"></b></div>
+    </div>
+    <div class="buttons shortcuts"><button id="cmpFirst">First failure</button><button id="cmpWorst">Largest excess</button></div>
+  </div>
+  <div id="cmpBlank"><h2 id="cmpPrompt">Ready to compare</h2><p id="cmpMessage" role="alert">Run the check to display the changes.</p></div>
+ </section>
+ <aside>
+  <div class="pair">
+    <div><div class="bar"><label for="cmpRef">Baseline · x,y</label><button id="openRef">Open CSV</button></div>
+    <textarea id="cmpRef" spellcheck="false" maxlength="8192"></textarea>
+    <input type="file" id="loadRef" accept=".csv,.txt" hidden></div>
+    <div><div class="bar"><label for="cmpNew">Candidate · x,y</label><button id="openNew">Open CSV</button></div>
+    <textarea id="cmpNew" spellcheck="false" maxlength="8192"></textarea>
+    <input type="file" id="loadNew" accept=".csv,.txt" hidden></div>
+  </div>
+  <div class="pair"><div><label for="cmpAtol">Absolute limit</label><input id="cmpAtol" type="text" inputmode="decimal" maxlength="18"></div>
+  <div><label for="cmpRtol">Relative fraction</label><input id="cmpRtol" type="text" inputmode="decimal" maxlength="18"></div></div>
+  <p class="small" id="cmpCaps">Allowed change = absolute limit + relative fraction × |baseline|. Use 0.01 for 1%. Equality passes.</p>
+  <button id="cmpRun" class="main">Run comparison</button>
+  <p class="small">Paste 2–60 rows with matching, increasing x values. No headers. Use at most six decimal places.</p>
+ </aside>
+</div>
+<section id="cmpOutput" hidden>
+ <h2>Keep this comparison</h2>
+ <p class="small">Save the reference and tolerances to check another revision. The Eshkol snapshot includes both tables and runs this exact comparison.</p>
+ <div class="buttons"><button id="cmpSave" class="main">Save baseline</button><button id="cmpEsk">Export check .esk</button><button id="cmpJson">Result JSON</button></div>
+ <details><summary>Inspect every row</summary>
+  <div class="tablewrap"><table><thead><tr><th>Row</th><th>x</th><th>Baseline</th><th>Candidate</th><th>Change</th><th>Allowed</th><th>Verdict</th></tr></thead><tbody id="cmpTable"></tbody></table></div>
+ </details>
+</section>
+</section>
 <footer class="bar small"><span><span id="platform">Runs locally in Eshkol.</span> No analytics or uploads.</span><button id="reset">Restore NIST example</button></footer>
 </main>
 <dialog id="modal"><div class="bar"><h2>Test a completed experiment</h2><button id="close">Close</button></div><p>Paste 5–60 numeric pairs with increasing x values, one per line. The first and last y values must differ. The other points are hidden until you choose. Use up to nine decimal places.</p>

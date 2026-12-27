@@ -21,7 +21,7 @@ def exercise(browser, url, out, name, width, native):
         click(btn)
         elem('saved').wait_for(state='visible')
         value=elem('saved').input_value()
-        (out/filename).write_text(value)
+        (out/filename).write_bytes(value.encode('utf-8'))
         assert elem('download').get_attribute('href').startswith('data:text/plain;')
         click('dismiss')
         return value
@@ -61,10 +61,65 @@ def exercise(browser, url, out, name, width, native):
         assert elem('limit').input_value()=='' and elem('slider').input_value()=='4'
         click('hint');click('take')
         assert '96.2%' in text('headline')
+        # Check the separate comparison workflow without losing experiment state.
+        click('compareMode')
+        def verdict(v):
+            expect(elem('cmpStatus')).to_have_attribute('data-verdict',v,timeout=30000)
+        verdict('review')
+        assert text('cmpCount')=='3 of 11'
+        assert text('cmpD')=='-0.11' and text('cmpT')=='0.065'
+        click('cmpFirst')
+        assert 'x = 2' in text('cmpPoint')
+        click('cmpWorst')
+        assert 'x = 5' in text('cmpPoint')
+        assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+        page.screenshot(path=str(out/(name+'-compare.png')),full_page=True)
+        rule=export('cmpSave',name+'-rule.json')
+        assert list(json.loads(rule))==['schema','atol','rtol','reference']
+        report=json.loads(export('cmpJson',name+'-compare.json'))
+        assert report['first']==2 and report['worst']==5 and report['outside']==3
+        export('cmpEsk',name+'-compare.esk')
+        elem('cmpAtol').fill('0.11')
+        assert elem('cmpData').is_hidden() and elem('cmpOutput').is_hidden()
+        click('cmpRun');verdict('pass')
+        export('cmpEsk',name+'-equal.esk')
+        elem('cmpRule').set_input_files(str(out/(name+'-rule.json')))
+        expect(elem('cmpNew')).to_have_value('')
+        assert elem('cmpAtol').input_value()=='0.02'
+        elem('loadNew').set_input_files(str(Path(__file__).resolve().parents[1]/'examples/revision.csv'))
+        expect(elem('cmpNew')).to_have_value(re.compile('1,1.22'))
+        click('cmpRun');verdict('review')
+        assert json.loads(export('cmpJson',name+'-replayed.json'))==report
+        elem('cmpRule').set_input_files({'name':'invalid.json','mimeType':'application/json',
+                                        'buffer':rule.replace('{','{"atol":"4",',1).encode()})
+        verdict('invalid')
+        assert elem('cmpOutput').is_hidden()
+        elem('cmpRef').fill('0,0\n1,0');elem('cmpNew').fill('0,0\n2,0')
+        click('cmpRun');verdict('invalid')
+        assert 'Grid mismatch' in text('cmpMessage')
+        elem('cmpNew').fill('0,0\n1,0.000001')
+        elem('cmpAtol').fill('0');elem('cmpRtol').fill('1')
+        click('cmpRun');verdict('review')
+        assert text('cmpD')=='0.000001' and text('cmpT')=='0'
+        elem('cmpAtol').fill('.000001')
+        click('cmpRun');verdict('pass')
+        elem('cmpRef').fill('0,-2\n1,999999999.999999')
+        elem('cmpNew').fill('0,-2.2\n1,899999999.999999')
+        elem('cmpAtol').fill('0');elem('cmpRtol').fill('0.1')
+        click('cmpRun');verdict('review')
+        assert '1 of 2' in text('cmpCount')
+        assert text('cmpT')=='99999999.999999'
+        elem('cmpRef').fill('\n'.join(f'{k},{k}' for k in range(60)))
+        elem('cmpNew').fill('\n'.join(f'{k},{k}' for k in range(60)))
+        click('cmpRun');verdict('pass')
+        assert text('cmpCount')=='0 of 60'
+        click('cmpExample');verdict('review')
+        click('measureMode')
+        assert '96.2%' in text('headline') and elem('check').is_visible()
         assert not errors,errors
         print('PASS',name,flush=True)
     except Exception:
-        print('FAIL',name,errors,text('status')[:150],text('rule')[:120],flush=True)
+        print('FAIL',name,errors,text('status')[:150],text('rule')[:120],text('cmpStatus'),text('cmpMessage')[:200],flush=True)
         raise
     finally:
         page.close()
@@ -93,7 +148,7 @@ def main():
                 exercise(browser,(build/'Fieldbook.html').as_uri(),out,'wasm'+str(width),width,False)
         browser.close()
     if opts.mode=='all':
-        for suffix in ['-pass.esk','-review.esk','-custom.esk','.json']:
+        for suffix in ['-pass.esk','-review.esk','-custom.esk','.json','-compare.esk','-rule.json','-equal.esk','-compare.json','-replayed.json']:
             assert len({(out/(k+suffix)).read_bytes() for k in ('wasm1280','wasm390','native')})==1
         print('Exports agree across all layouts and hosts.')
 
