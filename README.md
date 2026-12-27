@@ -30,6 +30,8 @@ Everything you see comes from two programs, [calibration](src/model.esk) and [co
 
 ## Run the native package
 
+For scripting and CI, use the native package. It gives you Python command-line tools and the same local interface, backed by two compiled Eshkol programs. Most people can start with the [browser ZIP](https://github.com/tsotchke/eshkol-fieldbook/raw/refs/heads/downloads/Fieldbook-browser.zip) and run it offline.
+
 The [build checks](https://github.com/tsotchke/eshkol-fieldbook/actions/workflows/checks.yml) target x64 and ARM64 on macOS, Linux and Windows. Each passing job uploads its tested package. A target listed in CI may still be under development. Check the job result before relying on a build.
 
 On macOS, the app uses WebKit and runs the compiled engines directly. Local builds are ad-hoc signed and have no Apple notarization. On all three systems you can run the native package with Python 3.10 or newer and view it in your browser. From the `native` directory run
@@ -115,7 +117,7 @@ On macOS with Swift and the command-line developer tools, build all three local 
 python3 build.py --out build --eshkol ../eshkol --mac --self-test
 ```
 
-The Linux Lite compiler needs LLVM 21, including its shared library. On Windows, point `LLVM_HOME` to a matching LLVM 21 SDK that includes the compiler-rt builtins for your processor. The [workflow](.github/workflows/checks.yml) lists the packages and toolchain paths used by CI.
+On Linux, use a glibc distribution with OpenSSL 3 and libstdc++. The portable packages target Ubuntu 22.04 or newer and Debian 12 or newer. AlmaLinux 9 lacks required runtime symbols. The Linux Lite compiler needs BLAS and LLVM 21, including its shared library. On Windows, use the MSVC toolchain matching the Eshkol Lite release and point `LLVM_HOME` to a complete LLVM 21 SDK that includes the compiler-rt builtins for your processor. The [workflow](.github/workflows/checks.yml) lists the packages and toolchain paths used by CI.
 
 Use a dedicated output directory for each build. Wait for packaging to finish before testing. The macOS app is locally ad-hoc signed. It has no Developer ID signature or notarization. Linux and Windows use the compiled engine and local browser launcher. The CI configuration targets them, but local Apple Silicon tests alone do not qualify them. There is no Linux or Windows native window shell in this preview.
 
