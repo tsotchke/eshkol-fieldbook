@@ -66,7 +66,9 @@ def desktop(out, eshkol, engine, test):
         'NSHighResolutionCapable':True, 'NSPrincipalClass':'NSApplication'}))
     subprocess.run(['swiftc','-O','-swift-version','5',str(ROOT/'mac/main.swift'),
                     '-o',str(mac/'Fieldbook')],cwd=out,check=True)
-    subprocess.run(['codesign','--force','--sign','-',str(app)],check=True,cwd=out)
+    # Intel linkers can emit unsigned helpers. Sign each nested executable first.
+    for item in (mac/'fieldbook-engine', mac/'fieldbook-compare', app):
+        subprocess.run(['codesign','--force','--sign','-',str(item)],check=True,cwd=out)
     subprocess.run(['codesign','--verify','--deep','--strict',str(app)],check=True,cwd=out)
     if test:
         subprocess.run([str(mac/'Fieldbook'),'--self-test'],cwd=out,timeout=150,check=True)

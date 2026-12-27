@@ -81,7 +81,7 @@ jobs:
           curl -fsSL --retry 3 https://apt.llvm.org/llvm-snapshot.gpg.key | gpg --dearmor | sudo tee /usr/share/keyrings/fieldbook-llvm.gpg >/dev/null
           echo "deb [signed-by=/usr/share/keyrings/fieldbook-llvm.gpg] https://apt.llvm.org/jammy/ llvm-toolchain-jammy-21 main" | sudo tee /etc/apt/sources.list.d/fieldbook-llvm.list
           sudo apt-get update -o Acquire::Retries=3
-          sudo apt-get install -y --no-install-recommends clang-21 libllvm21 lld-21 libreadline-dev libsqlite3-dev libssl-dev libpcre2-dev libzstd-dev libncurses-dev libblas-dev liblapack-dev
+          sudo apt-get install -y --no-install-recommends clang-21 libllvm21 lld-21 libreadline-dev libsqlite3-dev libssl-dev libpcre2-dev libzstd-dev libncurses-dev libblas-dev liblapack-dev patchelf
           echo "ESHKOL_CXX_COMPILER=/usr/bin/clang++-21" >> "$GITHUB_ENV"
           echo "/usr/lib/llvm-21/bin" >> "$GITHUB_PATH"
           echo "LD_LIBRARY_PATH=/usr/lib/llvm-21/lib" >> "$GITHUB_ENV"
@@ -139,6 +139,22 @@ jobs:
       - name: Build and exercise AppKit and WebKit
         if: runner.os == 'macOS'
         run: python fieldbook/build.py --out build --eshkol eshkol --mac --self-test
+      - name: Include reference BLAS when the SDK links it
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          set -euo pipefail
+          multiarch=$(gcc -print-multiarch)
+          for exe in build/native/fieldbook-engine build/native/fieldbook-compare; do
+            if patchelf --print-needed "$exe" | grep -Fxq 'libblas.so.3'; then
+              mkdir -p build/native/lib
+              install -m 755 "/usr/lib/$multiarch/blas/libblas.so.3" build/native/lib/libblas.so.3
+              install -m 644 /usr/share/doc/libblas3/copyright build/native/lib/BLAS-LICENSE
+              patchelf --set-rpath "\$ORIGIN/lib" "$exe"
+              env -u LD_LIBRARY_PATH ldd "$exe" | tee "$RUNNER_TEMP/fieldbook-libs"
+              grep -F "build/native/lib/libblas.so.3" "$RUNNER_TEMP/fieldbook-libs"
+            fi
+          done
       - name: Run native reference and invalid-input checks
         run: python fieldbook/tests/acceptance.py --out build --phase cli
       - name: Test comparisons, thresholds and saved baseline replay
