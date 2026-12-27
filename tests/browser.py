@@ -126,6 +126,14 @@ def exercise(browser, url, out, name, width, native):
         assert text('calState')=='Pass' and text('revState')=='Review'
         assert '3 of 11' in text('revMetric')
         assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+        for card in page.locator('.projectSteps section').all():
+            assert card.evaluate("""el=>{
+                const area=el.getBoundingClientRect(),label=el.querySelector('.kicker').getBoundingClientRect(),
+                      grade=el.querySelector('b').getBoundingClientRect()
+                return label.left-area.left>=12 && area.right-grade.right>=12 &&
+                     (grade.left-label.right>=8 || grade.top-label.bottom>=8)
+            }"""), 'Section labels and verdicts must not touch'
+        assert elem('projectName').evaluate('el=>el.scrollWidth<=el.clientWidth+1')
         page.screenshot(path=str(out/(name+'-project.png')),full_page=True)
         saved=export('projectSave',name+'-project.fieldbook.json')
         doc=json.loads(saved)

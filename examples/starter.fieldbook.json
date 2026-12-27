@@ -1,6 +1,6 @@
 {
   "schema": "fieldbook.project/1",
-  "title": "Two checks · NIST calibration and synthetic drift",
+  "title": "Calibration and drift",
   "calibration": {
     "points": [
       [
