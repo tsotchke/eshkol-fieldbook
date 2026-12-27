@@ -97,19 +97,21 @@ def main():
                       CLANG_MODULE_CACHE_PATH=str(out/'module-cache'),
                       SWIFT_MODULECACHE_PATH=str(out/'swift-cache'))
     if not args.native_only:
-        (out/'Fieldbook.html').write_text(render('wasm',args.eshkol),encoding='utf-8')
+        (out/'Fieldbook.html').write_text(render('wasm',args.eshkol),encoding='utf-8',newline='\n')
     if args.web_only:
         return
     dest=out/'native'
     dest.mkdir(exist_ok=True)
     engine=dest/('fieldbook-engine.exe' if os.name=='nt' else 'fieldbook-engine')
+    # A package is a distribution artifact. The build host's CPU is not a minimum requirement.
+    env = dict(os.environ, ESHKOL_TARGET_CPU='generic', ESHKOL_TARGET_FEATURES='')
     src=out/'fieldbook-engine.esk'
     src.write_text(contents('src/input.esk')+'\n'+contents('src/model.esk'),encoding='utf-8')
-    subprocess.run([args.compiler,'-o',str(engine),str(src)],cwd=out,check=True)
+    subprocess.run([args.compiler,'-o',str(engine),str(src)],cwd=out,check=True,env=env)
     comparison=dest/('fieldbook-compare.exe' if os.name=='nt' else 'fieldbook-compare')
     cmp_src=out/'fieldbook-compare.esk'
     cmp_src.write_text(contents('src/compare-input.esk')+'\n'+contents('src/compare.esk'),encoding='utf-8')
-    subprocess.run([args.compiler,'-o',str(comparison),str(cmp_src)],cwd=out,check=True)
+    subprocess.run([args.compiler,'-o',str(comparison),str(cmp_src)],cwd=out,check=True,env=env)
     (dest/'local.html').write_text(render('local',args.eshkol),encoding='utf-8')
     for name in ['fieldbook.py','comparison.py','LICENSE']:
         shutil.copy2(ROOT/name,dest)

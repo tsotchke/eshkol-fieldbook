@@ -113,8 +113,15 @@ jobs:
           if ((Get-FileHash $archive -Algorithm SHA256).Hash -ne $hash[$cpu]) { throw 'LLVM archive could not be verified' }
           $root = 'C:\fb-toolchain'
           New-Item -ItemType Directory -Path $root | Out-Null
-          tar.exe -xf $archive -C $root "$folder/bin" "$folder/lib/clang"
-          if ($LASTEXITCODE -ne 0) { throw 'LLVM extraction failed' }
+          # Extract the two streams separately. The Windows tar.exe reader can stall on this SDK.
+          Write-Host "Unpacking verified LLVM SDK for $cpu"
+          $intermediate = Join-Path $root 'intermediate'
+          & 7z x $archive "-o$intermediate" -y | Out-Null
+          if ($LASTEXITCODE -ne 0) { throw 'LLVM xz extraction failed' }
+          $tar = @(Get-ChildItem -Path $intermediate -File -Filter '*.tar')
+          if ($tar.Count -ne 1) { throw 'Expected exactly one LLVM tar archive' }
+          & 7z x $tar[0].FullName "-o$root" "$folder\bin\*" "$folder\lib\clang\*" -y | Out-Null
+          if ($LASTEXITCODE -ne 0) { throw 'LLVM tar extraction failed' }
           $llvm = "$root\$folder"
           & "$llvm\bin\clang++.exe" --version
           if ($LASTEXITCODE -ne 0) { throw 'clang++ did not start' }
@@ -155,6 +162,13 @@ jobs:
               grep -F "build/native/lib/libblas.so.3" "$RUNNER_TEMP/fieldbook-libs"
             fi
           done
+      - name: Run the x64 binaries on an emulated pre-AVX CPU
+        if: matrix.target == 'linux-x64'
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get install -y --no-install-recommends qemu-user
+          python fieldbook/tests/portable_cpu.py build
       - name: Run native reference and invalid-input checks
         run: python fieldbook/tests/acceptance.py --out build --phase cli
       - name: Test comparisons, thresholds and saved baseline replay

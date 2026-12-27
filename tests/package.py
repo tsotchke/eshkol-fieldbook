@@ -76,12 +76,17 @@ def package(build,target):
         subprocess.run([shell,"--self-test"],timeout=150,check=True)
     with zipfile.ZipFile(dist/"Fieldbook-browser.zip","w",zipfile.ZIP_DEFLATED,compresslevel=7) as z:
         for p in (build/"Fieldbook.html",native/"LICENSE"):
-            z.write(p,p.name)
+            entry = zipfile.ZipInfo(p.name,(2026,1,1,0,0,0))
+            entry.create_system = 3
+            entry.external_attr = 0o100644 << 16
+            z.writestr(entry,p.read_bytes().replace(b"\r\n",b"\n"),compress_type=zipfile.ZIP_DEFLATED,compresslevel=7)
     with zipfile.ZipFile(dist/"Fieldbook-browser.zip") as z:
         if z.testzip() or z.read("Fieldbook.html")!=(build/"Fieldbook.html").read_bytes():
             raise RuntimeError("Offline bundle mismatch")
     (dist/"SHA256SUMS").write_text("".join(hashlib.sha256(p.read_bytes()).hexdigest()+"  "+p.name+"\n"
-        for p in sorted(dist.iterdir()) if p.name!="SHA256SUMS"),encoding="ascii")
+        for p in sorted(dist.iterdir()) if p.name!="SHA256SUMS"),encoding="ascii", newline="\n")
+    if b"\r" in (dist/"SHA256SUMS").read_bytes():
+        raise RuntimeError("Checksums must be LF-only on all platforms")
     print(f"PASS {target} packaged and replayed")
 
 
