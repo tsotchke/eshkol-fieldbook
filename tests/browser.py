@@ -117,6 +117,53 @@ def exercise(browser, url, out, name, width, native):
         click('cmpExample');verdict('review')
         click('measureMode')
         assert '96.2%' in text('headline') and elem('check').is_visible()
+        click('projectMode')
+        assert elem('projectSave').is_disabled()
+        click('projectExample')
+        def project_verdict(value):
+            expect(elem('projectStatus')).to_have_attribute('data-grade',value,timeout=30000)
+        project_verdict('review')
+        assert text('calState')=='Pass' and text('revState')=='Review'
+        assert '3 of 11' in text('revMetric')
+        assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+        page.screenshot(path=str(out/(name+'-project.png')),full_page=True)
+        saved=export('projectSave',name+'-project.fieldbook.json')
+        doc=json.loads(saved)
+        assert doc==json.loads((Path(__file__).resolve().parents[1]/'examples/starter.fieldbook.json').read_text())
+        report=json.loads(export('projectReport',name+'-project-result.json'))
+        assert report['status']=='review' and report['comparison']==json.loads((out/(name+'-compare.json')).read_text())
+        assert report['calibration']['status']=='pass'
+        click('editComparison')
+        elem('cmpAtol').fill('0.11')
+        click('cmpRun');verdict('pass')
+        click('projectMode')
+        assert elem('projectSave').is_disabled()
+        click('projectRun');project_verdict('pass')
+        elem('projectName').fill('A second pass: bench 2')
+        updated=json.loads(export('projectSave',name+'-updated.fieldbook.json'))
+        assert updated['comparison']['atol']=='0.11'
+        assert updated['title']=='A second pass: bench 2'
+        assert updated['calibration']['index']==9
+        for malformed in (saved.replace('{','{"title":"duplicate",',1),
+                          json.dumps(dict(doc, status='pass')),
+                          json.dumps(dict(doc,calibration=dict(doc['calibration'],index=True))),
+                          json.dumps(dict(doc,comparison=dict(doc['comparison'],rtol=0.01))),
+                          json.dumps(dict(doc,comparison=dict(doc['comparison'],candidate=[['0','0'],['3','1']])))):
+            elem('projectFile').set_input_files({'name':'bad.json','mimeType':'application/json',
+                                                'buffer':malformed.encode()})
+            project_verdict('invalid')
+            assert elem('projectSave').is_disabled() and elem('projectReport').is_disabled()
+        # A rejected import must leave the prior pair of workspaces intact.
+        click('projectRun');project_verdict('pass')
+        assert json.loads(export('projectSave',name+'-still-valid.json'))==updated
+        elem('projectFile').set_input_files(str(out/(name+'-project.fieldbook.json')))
+        project_verdict('review')
+        assert json.loads(export('projectReport',name+'-reopened.json'))==report
+        click('editExperiment')
+        elem('limit').fill('0.0001')
+        click('projectMode');click('projectRun');project_verdict('review')
+        assert text('calState')=='Review' and text('revState')=='Review'
+        print('PASS',name,'two-part project, edits, failed import atomicity and replay',flush=True)
         assert not errors,errors
         print('PASS',name,flush=True)
     except Exception:
@@ -149,7 +196,7 @@ def main():
                 exercise(browser,(build/'Fieldbook.html').as_uri(),out,'wasm'+str(width),width,False)
         browser.close()
     if opts.mode=='all':
-        for suffix in ['-pass.esk','-review.esk','-custom.esk','.json','-compare.esk','-rule.json','-equal.esk','-compare.json','-replayed.json']:
+        for suffix in ['-pass.esk','-review.esk','-custom.esk','.json','-compare.esk','-rule.json','-equal.esk','-compare.json','-replayed.json','-project.fieldbook.json','-project-result.json','-updated.fieldbook.json','-reopened.json']:
             assert len({(out/(k+suffix)).read_bytes() for k in ('wasm1280','wasm390','native')})==1
         print('Exports agree across all layouts and hosts.')
 

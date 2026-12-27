@@ -76,15 +76,15 @@ function invalidate(message='',loading=false){
   ui('Prompt').textContent=loading?'Computing changes…':message?'Check your inputs':'Ready to compare';
   ui('Message').textContent=message||(loading?'':'Run the comparison to refresh the result.')
 }
-async function compare(){
-  invalidate('',true);
-  const id=generation;
-  try{
-    const t=readTable(),{ref,next,a,r}=t;
+async function evaluateComparison(t){
+    const {ref,next,a,r}=t;
     const wire=['compare',ref.length,a,r,...ref.flatMap((p,i)=>[...p,...next[i]])].join('\n')+'\n';
     const d=native?await nativeRequest(wire):webRun(sourceFor(t,false));
-    if(id!==generation)return;
-    verify(d,t);record={d,t};
+    verify(d,t);
+    return d
+}
+function displayComparison(d,t){
+    record={d,t};
     ui('Count').textContent=d.outside+' of '+ref.length;
     ui('Summary').textContent=d.outside?'First outside at x = '+decimalText(d.rows[d.first][0])+
       '. Largest excess at x = '+decimalText(d.rows[d.worst][0])+'.':'All changes fall within their limits.';
@@ -99,6 +99,14 @@ async function compare(){
         '<td>'+(fail?'Review':'Pass')+'</td></tr>'
     }).join('');
     inspect(Math.max(0,d.worst))
+}
+async function compare(){
+  invalidate('',true);
+  const id=generation;
+  try{
+    const t=readTable(),d=await evaluateComparison(t);
+    if(id!==generation)return;
+    displayComparison(d,t)
   }catch(e){if(id===generation)invalidate(e.message)}
   finally{if(id===generation)ui('Run').disabled=false}
 }
@@ -135,7 +143,17 @@ function example(){
   pendingRead++;ui('Ref').value=initial;ui('New').value=changed;
   ui('Atol').value='0.02';ui('Rtol').value='0.01';compare()
 }
+@@PROJECT_UI@@
 function mode(on){
+  const project=on==='project';
+  $('projectMode').setAttribute('aria-pressed',String(project));
+  $('projectPage').hidden=!project;
+  if(project){
+    for(const id of ['measurePage','comparePage','measureActions','reset'])$(id).hidden=true;
+    for(const id of ['measureMode','compareMode'])$(id).setAttribute('aria-pressed','false');
+    showProject();
+    return
+  }
   $('measurePage').hidden=$('measureActions').hidden=$('reset').hidden=on;
   $('comparePage').hidden=!on;
   $('measureMode').setAttribute('aria-pressed',String(!on));
@@ -198,7 +216,8 @@ ui('Save').onclick=()=>{
 ui('Json').onclick=()=>exportBox(JSON.stringify(record.d,null,2)+'\n','comparison.json');
 ui('Esk').onclick=()=>exportBox(sourceFor(record.t,true),'comparison.esk');
 start().then(()=>{
-  $('compareMode').disabled=!(native||vm);
+  $('projectMode').disabled=$('compareMode').disabled=!(native||vm);
+  if(location.hash==='#project'&&!$('projectMode').disabled)mode('project');
   if(location.hash==='#compare'&&!$('compareMode').disabled)mode(true)
 })
 })();

@@ -69,6 +69,21 @@ def test(out):
             assert path.read_bytes()==(out/'ui-tests'/prev).read_bytes()
             page.locator('#dismiss').click()
         print('PASS baseline, comparison program and JSON downloads')
+        page.locator('#dismiss').click()
+        page.locator('#projectMode').click()
+        page.locator('#projectExample').click()
+        expect(page.locator('#projectStatus')).to_have_attribute('data-grade','review',timeout=30000)
+        for btn,name,source in [('projectSave','project.fieldbook.json','native-project.fieldbook.json'),
+                                ('projectReport','project-result.json','native-project-result.json')]:
+            page.locator('#'+btn).click()
+            with page.expect_download(timeout=60000) as event:
+                page.locator('#download').click()
+            assert event.value.suggested_filename==name
+            dest=out/'ui-tests'/name
+            event.value.save_as(dest)
+            assert dest.read_bytes()==(out/'ui-tests'/source).read_bytes()
+            page.locator('#dismiss').click()
+        print('PASS downloaded project and report match local app')
         browser.close()
     print('PASS',count,'fits,',count*5,'fields and downloaded file equality',flush=True)
 

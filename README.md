@@ -10,6 +10,24 @@ In the example we allow an absolute change of 0.02 plus 1% of the old reading. T
 
 ![Comparison of two tables with 3 of 11 readings outside tolerance. The selected point at x = 5 fell by 0.11.](https://raw.githubusercontent.com/tsotchke/eshkol-fieldbook/downloads/Fieldbook.png)
 
+## Give a teammate the same checks
+
+A colleague should be able to rerun your work on their own machine. Open **Project** in the 0.3 preview and click **Try a sample project**. Calibration passes, but three readings differ by more than the comparison allows. The combined result is **Review**.
+
+Choose **Edit comparison**, set **Absolute limit** to `0.11`, and click **Run comparison**. Back in **Project**, click **Run both checks**, then **Save project**. Both checks now pass. The measurements haven’t changed. The rule for accepting them has. In real work, choose the limit from the measurement requirements before seeing the outcome.
+
+Open the saved JSON offline, or run it from the extracted native package.
+
+```sh
+python3 fieldbook.py run project.fieldbook.json
+```
+
+The [sample project](examples/starter.fieldbook.json) contains a title, calibration points, a zero-based interior index, an error limit, two comparison tables and their tolerances. Decimal inputs are strings. The two checks can use different datasets. They do not automatically feed one another. Both are recalculated. The project contains no code, file paths or saved verdicts.
+
+A `fieldbook.project-result/1` report includes both results. Exit 0 means both pass. Exit 1 means at least one needs review. Exit 2 means invalid input or execution failure, without a partial verdict. A report cannot be reopened as a project. Keep the input file too. Projects are limited to 32 KiB and the component limits below. Use only data you are willing to share.
+
+See [the roadmap](ROADMAP.md) for the broader project, including model authoring, scientific workflows, teaching, platform support and the questions we still need to test.
+
 ## Bring your own measurements
 
 Use **Open CSV** or paste a table on each side. Start with the same x values in the same order. Pick limits that make sense in your units and click **Run comparison**. Diamonds mark the readings outside your limits. The connecting line is a visual guide. Only the measured points are checked.
@@ -40,7 +58,7 @@ On macOS, the app uses WebKit and runs the compiled engines directly. Local buil
 python3 fieldbook.py serve
 ```
 
-On Windows use `python` in place of `python3`. Stop the local server with Ctrl+C. For a script or a CI job, try these commands instead. The first saves a baseline and deliberately exits 1. The second checks the original table and passes. The last reproduces the change.
+On Windows use `python` in place of `python3`. Stop the local server with Ctrl+C. To see local request methods and HTTP status codes without logging the launch URL or table contents, use `serve --diagnostics`. For a script or a CI job, try these commands instead. The first saves a baseline and deliberately exits 1. The second checks the original table and passes. The last reproduces the change.
 
 ```sh
 python3 fieldbook.py compare examples/baseline.csv examples/revision.csv --atol 0.02 --rtol 0.01 --save-check baseline.fieldbook.json
@@ -130,6 +148,7 @@ Run the commands in order. The CLI tests need only Python and a completed native
 ```sh
 python3 tests/acceptance.py --out build --phase cli
 python3 tests/comparison.py build
+python3 tests/projects.py build
 python3 tests/browser.py build
 python3 tests/roundtrip.py build
 python3 tests/acceptance.py --out build --phase exports

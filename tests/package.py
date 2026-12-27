@@ -62,6 +62,16 @@ def package(build,target):
             raise RuntimeError(f"Restored CLI {sample} failed: {proc.stderr[:500]}")
         if code==1 and result!=json.loads((build/"ui-tests/comparison.json").read_text()):
             raise RuntimeError("Restored CLI disagrees with browser download")
+    for key,status,expected in [("project.fieldbook.json","review",1),
+                                ("wasm1280-updated.fieldbook.json","pass",0)]:
+        proc=subprocess.run([sys.executable,"-B","fieldbook.py","run",str(build/"ui-tests"/key)],
+                            cwd=restore/"native",timeout=60,capture_output=True,text=True)
+        result=json.loads(proc.stdout)
+        if proc.returncode!=expected or result.get("status")!=status:
+            raise RuntimeError(f"Project replay failed for {key}: {proc.stderr[:300]}")
+        if expected and result!=json.loads((build/"ui-tests/project-result.json").read_text()):
+            raise RuntimeError("Restored native project differs from the offline browser report")
+    print("PASS restored project replay (pass + review) and browser report parity")
     if system=="macos":
         app=build/"Fieldbook.app"
         path=dist/(name+"-app.zip")

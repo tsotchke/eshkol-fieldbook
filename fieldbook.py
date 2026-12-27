@@ -3,6 +3,7 @@
 import argparse
 import json
 import math
+import logging
 import os
 from pathlib import Path
 import re
@@ -11,6 +12,7 @@ import subprocess
 import sys
 import webbrowser
 import comparison
+import projects
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 HERE = Path(__file__).resolve().parent
@@ -76,13 +78,17 @@ def run_request(body):
 class LocalView(BaseHTTPRequestHandler):
     """Serve only the embedded page and its numerical endpoint, never a directory."""
     def log_message(self, *args):
-        pass
+        """Keep the launch URL and measurements out of HTTP diagnostics."""
+        if self.server.diagnostics:
+            method = self.command if self.command in ('GET', 'POST') else 'OTHER'
+            logging.getLogger('fieldbook.local').info('%s %s', method, getattr(self,'_status','error'))
 
     def setup(self):
         super().setup()
         self.connection.settimeout(10)
 
     def send(self, code, payload=b'', mime='text/plain'):
+        self._status = code
         self.send_response(code)
         self.send_header('Content-Type', mime+'; charset=utf-8')
         self.send_header('Content-Length', str(len(payload)))
@@ -117,9 +123,10 @@ class LocalView(BaseHTTPRequestHandler):
             self.send(400, b'Cannot process input')
 
 
-def make_server():
+def make_server(diagnostics=False):
     view = (HERE/'local.html').read_bytes()
     server = ThreadingHTTPServer(('127.0.0.1', 0), LocalView)
+    server.diagnostics = diagnostics
     server.view = view
     server.hostport = '127.0.0.1:'+str(server.server_port)
     server.route = '/'+secrets.token_urlsafe(24)
@@ -136,12 +143,25 @@ def main():
     run.add_argument('--all', action='store_true', help='Include all possible choices')
     serve = sub.add_parser('serve', help='Open the native engine in a local browser')
     serve.add_argument('--no-open', action='store_true')
+    project = sub.add_parser('run', help='Recalculate both checks from one Fieldbook project.')
+    project.add_argument('project', type=Path)
     comparison.commands(sub)
+    serve.add_argument('--diagnostics',action='store_true',help='Print method and response status only to stderr')
     args = parser.parse_args()
+    if args.cmd == 'run':
+        try:
+            result = projects.replay(args.project, check)
+            print(json.dumps(result, allow_nan=False))
+            return int(result['status'] == 'review')
+        except (ValueError, OSError, RecursionError, subprocess.SubprocessError) as exc:
+            print(json.dumps(dict(schema=projects.RESULT, status='invalid', error=str(exc))))
+            return 2
     if args.cmd in ('compare','replay'):
         return comparison.main(args)
     if args.cmd == 'serve':
-        with make_server() as server:
+        if args.diagnostics:
+            logging.basicConfig(level=logging.INFO,format='%(message)s')
+        with make_server(diagnostics=args.diagnostics) as server:
             url = 'http://'+server.hostport+server.route
             print(url, flush=True)
             if not args.no_open:

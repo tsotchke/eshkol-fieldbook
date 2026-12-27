@@ -32,7 +32,9 @@ def render(mode, eshkol):
     points = [[float(n) for n in line.split(',')] for line in
               contents('examples/pontius.csv').splitlines()]
     app = contents('ui/app.js.in')+'\n'+contents('ui/compare.js.in')
+    app = app.replace('@@PROJECT_UI@@', contents('ui/project.js.in'))
     for key, value in {
+        'STARTER':quoted(json.loads(contents('examples/starter.fieldbook.json'))),
         'COMPARE':quoted(contents('src/compare.esk')),
         'REFERENCE':quoted(contents('examples/baseline.csv').strip()),
         'REVISION':quoted(contents('examples/revision.csv').strip()),
@@ -61,7 +63,7 @@ def desktop(out, eshkol, engine, test):
     (app/'Contents/Info.plist').write_bytes(plistlib.dumps({
         'CFBundleName':'Fieldbook','CFBundleDisplayName':'Eshkol Fieldbook',
         'CFBundleExecutable':'Fieldbook', 'CFBundleIdentifier':'org.eshkol.fieldbook',
-        'CFBundlePackageType':'APPL','CFBundleShortVersionString':'0.2.0',
+        'CFBundlePackageType':'APPL','CFBundleShortVersionString':'0.3.0',
         'CFBundleVersion':'1','LSMinimumSystemVersion':'13.0',
         'NSHighResolutionCapable':True, 'NSPrincipalClass':'NSApplication'}))
     subprocess.run(['swiftc','-O','-swift-version','5',str(ROOT/'mac/main.swift'),
@@ -113,7 +115,7 @@ def main():
     cmp_src.write_text(contents('src/compare-input.esk')+'\n'+contents('src/compare.esk'),encoding='utf-8')
     subprocess.run([args.compiler,'-o',str(comparison),str(cmp_src)],cwd=out,check=True,env=env)
     (dest/'local.html').write_text(render('local',args.eshkol),encoding='utf-8')
-    for name in ['fieldbook.py','comparison.py','LICENSE']:
+    for name in ['fieldbook.py','comparison.py','projects.py','LICENSE']:
         shutil.copy2(ROOT/name,dest)
     shutil.copytree(ROOT/'examples',dest/'examples',dirs_exist_ok=True)
     if args.mac:

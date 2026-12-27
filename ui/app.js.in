@@ -11,11 +11,11 @@ function number(x){
   const s=x.toFixed(9).replace(/0+$/,'');
   return s.endsWith('.')?s+'0':s;
 }
-function script(index,all=false,limit=-1){
-  const vector=col=>data.map(p=>number(p[col])).join(' ');
+function script(index,all=false,limit=-1,table=data){
+  const vector=col=>table.map(p=>number(p[col])).join(' ');
   return [
     ';; Eshkol Fieldbook / One More Measurement',
-    data===sample ? ';; NIST StRD Pontius, paired means of 40 readings' : ';; Local measurements',
+    table===sample ? ';; NIST StRD Pontius, paired means of 40 readings' : ';; Local measurements',
     ';; The first and last rows are anchors. Use a zero-based interior index.',
     '(define chosen '+index+')',
     '(define loads (vector '+vector(0)+'))',
@@ -33,10 +33,10 @@ function webRun(program){
   if(errors.length)throw Error(decode(errors).slice(0,170));
   return JSON.parse(decode(output).trim().split(/\r?\n/)[0])
 }
-async function evaluateTrial(limit){
-  if(!native)return webRun(script(selected,true,limit));
+async function evaluateTrial(limit,table=data,choice=selected){
+  if(!native)return webRun(script(choice,true,limit,table));
   // Only bounded numeric input crosses the bridge. No code or paths.
-  const input=[String(data.length),String(selected),number(limit),...data.flat().map(number)].join('\n')+'\n';
+  const input=[String(table.length),String(choice),number(limit),...table.flat().map(number)].join('\n')+'\n';
   return nativeRequest(input)
 }
 async function nativeRequest(input){
@@ -48,12 +48,12 @@ async function nativeRequest(input){
 function controls(v){
   for(const id of ['slider','hint','take','save','input','reset','makeCheck','json','again','limit'])$(id).disabled=!v
 }
-function validate(r){
+function validate(r,table=data,choice=selected){
   if(!r||r.schema!=='fieldbook/1'||!['measured','review','pass'].includes(r.status)||
-    r.index!==selected||!Number.isInteger(r.recommended)||r.recommended<1||r.recommended>data.length-2||
-    r.holdout!==data.length-3||!Array.isArray(r.rows)||r.rows.length!==data.length-2||
-    r.rows.some((row,i)=>row.length!==5||!row.every(Number.isFinite)||row[0]!==data[i+1][0]||!row[1]||row[3]<0||row[4]<0)||
-    r.fitted_mae!==r.rows[selected-1][4])throw Error('Invalid or incomplete engine result.');
+    r.index!==choice||!Number.isInteger(r.recommended)||r.recommended<1||r.recommended>table.length-2||
+    r.holdout!==table.length-3||!Array.isArray(r.rows)||r.rows.length!==table.length-2||
+    r.rows.some((row,i)=>row.length!==5||!row.every(Number.isFinite)||row[0]!==table[i+1][0]||!row[1]||row[3]<0||row[4]<0)||
+    r.fitted_mae!==r.rows[choice-1][4])throw Error('Invalid or incomplete engine result.');
   return r;
 }
 async function recompute(){
@@ -180,12 +180,15 @@ $('loader').onchange=async()=>{
 $('limit').oninput=updateCheck;
 function exportBox(content,filename){
   $('saved').value=content;
+  $('exportHeading').textContent=filename.startsWith('project')?'Fieldbook project':'Your Eshkol experiment';
   $('exportDesc').textContent='Save or copy this file as '+filename+'. It includes the result or the input table for the selected trial.';
 
   $('replay').hidden=filename.endsWith('.json');
   $('replay').querySelector('code').textContent='eshkol-run -r '+filename;
   if(filename==='baseline.fieldbook.json')$('exportDesc').textContent='This data file contains the reference and limits only. Reopen it here or use fieldbook.py replay with the next CSV.';
   if(filename==='comparison.esk')$('exportDesc').textContent='This program includes both tables and their limits. A change outside tolerance exits with code 1.';
+  if(filename==='project.fieldbook.json')$('exportDesc').textContent='Both sets of inputs and limits travel in this file. Reopen it in Project to recalculate the results.';
+  if(filename==='project-result.json')$('exportDesc').textContent='A report of both checks, including the values used for comparison. Open the project file to rerun it.';
   $('download').hidden=mac;$('saveLocal').hidden=!mac;
   $('download').href='data:text/plain;charset=utf-8,'+encodeURIComponent(content);
   $('download').download=filename;$('download').textContent='Download '+filename;

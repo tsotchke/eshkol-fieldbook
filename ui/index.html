@@ -107,10 +107,25 @@ tr.bad td:last-child{color:var(--red);font-weight:bold}
 #cmpPoint{font-size:13px;font-weight:600}
 .pair{gap:9px}
 }
+#projectName{display:block;width:100%;padding:10px 0;border:0;border-bottom:1px solid var(--rule);border-radius:0;background:transparent;font-size:22px}
+.projectBar{margin:22px 0 15px}
+.projectPanel{border:1px solid var(--rule);padding:26px;background:#fffef9}
+#projectStatus{border-radius:18px;padding:6px 13px;font-weight:600;color:var(--muted);background:#ecefe7}
+#projectPage [data-grade="pass"]{color:var(--teal)}
+#projectPage [data-grade="review"],#projectPage [data-grade="invalid"]{color:var(--red)}
+.projectSteps{margin:22px 0}
+.projectSteps section{background:#e9efe8;border-top:2px solid var(--teal);display:flex;flex-direction:column;align-items:start}
+.projectSteps .bar{width:100%}
+.projectSteps h2{font-size:clamp(23px,3vw,36px);margin:19px 0 5px;overflow-wrap:anywhere}
+.projectSteps p{margin-bottom:18px;flex:1}
+#projectPage section{min-width:0}
+#projectPage .inside section{padding-left:0;padding-right:0}
+#projectPage pre{white-space:pre-wrap;overflow-wrap:anywhere;padding:12px}
+@media(max-width:810px){.projectPanel{padding:14px}.projectSteps{grid-template-columns:1fr}.projectSteps section{padding:16px}nav button{padding:8px 7px;font-size:13px}}
 </style>
 <main>
 <header><div class="brand">∂ Eshkol <b>Fieldbook</b></div>
-<nav aria-label="Workspace"><button id="measureMode" aria-pressed="true">Experiment</button><button id="compareMode" aria-pressed="false" disabled>Compare revisions</button></nav>
+<nav aria-label="Workspace"><button id="measureMode" aria-pressed="true">Experiment</button><button id="compareMode" aria-pressed="false" disabled>Compare revisions</button><button id="projectMode" aria-pressed="false" disabled>Project</button></nav>
 <div class="buttons" id="measureActions"><button id="input">Try your data</button><button id="save" class="main" disabled>Export .esk</button></div></header>
 <section id="measurePage">
 <h1>One more <em>measurement</em></h1>
@@ -204,6 +219,47 @@ tr.bad td:last-child{color:var(--red);font-weight:bold}
  </details>
 </section>
 </section>
+<section id="projectPage" hidden>
+  <h1>Hand over the <em>work</em></h1>
+  <p class="lede">Save a calibration and a revision check together. A colleague can reopen the file, change the inputs and run both checks again.</p>
+  <div class="bar projectBar"><div class="buttons">
+    <button id="projectExample" class="main">Try a sample project</button>
+    <button id="projectOpen">Open project</button>
+    <input hidden id="projectFile" type="file" accept=".json,application/json">
+  </div><span class="kicker" id="projectEngine"></span></div>
+  <div class="projectPanel">
+    <label for="projectName" class="kicker">Project title</label>
+    <input id="projectName" type="text" maxlength="80" value="My experiment" autocomplete="off">
+    <div class="bar projectBar">
+      <h2 id="projectSummary">Two checks, one file</h2>
+      <span role="status" id="projectStatus"></span>
+    </div>
+    <p id="projectNote" aria-live="polite"></p>
+    <div class="pair projectSteps">
+      <section>
+        <div class="bar"><span class="kicker">01 / Calibration</span><b id="calState"></b></div>
+        <h2 id="calMetric"></h2><p id="calNote"></p>
+        <button id="editExperiment">Edit experiment →</button>
+      </section>
+      <section>
+        <div class="bar"><span class="kicker">02 / Comparison</span><b id="revState"></b></div>
+        <h2 id="revMetric"></h2><p id="revNote"></p>
+        <button id="editComparison">Edit comparison →</button>
+      </section>
+    </div>
+    <div class="buttons projectBar">
+      <button class="main" id="projectRun">Run both checks</button>
+      <button id="projectSave" disabled>Save project</button>
+      <button id="projectReport" disabled>Result JSON</button>
+    </div>
+    <p class="small">This file includes the measurements and limits for both checks. Opening a valid project replaces the current tables. Save any work you want to keep first.</p>
+    <p class="err" id="projectError" role="alert"></p>
+  </div>
+  <div class="inside">
+    <section><h2>What travels with the project?</h2><p>The data, the chosen calibration point and the three error limits. The tables can describe separate measurements. The sample combines NIST calibration data and a synthetic revision example.</p></section>
+    <section><h2>Run it again</h2><p>Open the project here or use the native package.</p><pre>python3 fieldbook.py run project.fieldbook.json</pre><p class="small">Exit 0 means both checks passed. Exit 1 means review. Exit 2 means the project could not be evaluated.</p></section>
+  </div>
+</section>
 <footer class="bar small"><span><span id="platform">Runs locally in Eshkol.</span> No analytics or uploads.</span><button id="reset">Restore NIST example</button></footer>
 </main>
 <dialog id="modal"><div class="bar"><h2>Test a completed experiment</h2><button id="close">Close</button></div><p>Paste 5–60 numeric pairs with increasing x values, one per line. The first and last y values must differ. The other points are hidden until you choose. Use up to nine decimal places.</p>
@@ -212,7 +268,7 @@ tr.bad td:last-child{color:var(--red);font-weight:bold}
 <textarea id="pairs" maxlength="6000" spellcheck="false"></textarea>
 <div class="bar"><button id="example">Example table</button><button class="main" id="apply">Use this table</button></div><p id="issue" class="err" role="alert"></p></dialog>
 <dialog id="exportBox">
-<div class="bar"><h2>Your Eshkol experiment</h2><button id="dismiss">Close</button></div>
+<div class="bar"><h2 id="exportHeading">Your Eshkol experiment</h2><button id="dismiss">Close</button></div>
 <p><span id="exportDesc"></span></p>
 <textarea id="saved" readonly spellcheck="false" aria-label="Exported Eshkol program"></textarea>
 <div class="bar"><a id="download" download="experiment.esk">Download experiment.esk</a><button id="saveLocal" hidden>Save file…</button><button id="selectAll">Select all</button></div>

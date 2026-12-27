@@ -1,0 +1,148 @@
+// The project contains only data. Results are derived using the same two
+// Eshkol engines that serve the individual views.
+const starter=@@STARTER@@;
+let currentProject=null, currentReport=null, projectBusy=false;
+const proj=id=>$('project'+id);
+function projectFields(value,keys){
+  const expected=keys.split(' ');
+  if(!value||Array.isArray(value)||typeof value!=='object'||
+    Object.keys(value).length!==expected.length||expected.some(k=>!Object.hasOwn(value,k)))
+    throw Error('Expected only these fields: '+keys)
+}
+function validateTitle(name){
+  if(typeof name!=='string'||!name.trim()||[...name].length>80||/[\x00-\x1f\x7f-\x9f\ud800-\udfff]/u.test(name))
+    throw Error('Give the project a title of 1–80 characters without control characters.');
+  return name
+}
+function parseProject(text){
+  if(new TextEncoder().encode(text).length>32768)throw Error('Project exceeds 32768 bytes.');
+  const doc=JSON.parse(text);
+  projectFields(doc,'schema title calibration comparison');
+  if(doc.schema!=='fieldbook.project/1')throw Error('Expected a fieldbook.project/1 project, not a report.');
+  const {title,calibration:cal,comparison:cmp}=doc;
+  validateTitle(title);
+  projectFields(cal,'points index max_mae');
+  projectFields(cmp,'reference candidate atol rtol');
+  // The three fixed objects account for all 11 keys. The index is the
+  // only non-string scalar and must be written as a plain integer.
+  const bare=text.replace(/"(?:\\.|[^"\\])*"/g,'""');
+  if((bare.match(/:/g)||[]).length!==11||!/:\s*[1-9][0-9]?\s*[,}]/.test(bare))
+    throw Error('Duplicate field or invalid index in project.');
+  function val(s){
+    if(typeof s!=='string'||!(/^[+-]?(?:[0-9]{1,9}(?:\.[0-9]{1,9})?|\.[0-9]{1,9})$/).test(s)||Math.abs(Number(s))>=1e9)
+      throw Error('Invalid calibration decimal string.');
+    return Number(s)
+  }
+  if(!Array.isArray(cal.points)||cal.points.length<5||cal.points.length>60)
+    throw Error('Expected 5–60 calibration rows.');
+  const points=cal.points.map(p=>{
+    if(!Array.isArray(p)||p.length!==2)throw Error('Expected x,y pairs for the calibration.');
+    return p.map(val)
+  });
+  if(points.some((p,i)=>i>0&&p[0]<=points[i-1][0])||points[0][1]===points.at(-1)[1])
+    throw Error('Calibration inputs must increase, and the two endpoints must have different readings.');
+  if(!Number.isInteger(cal.index)||cal.index<1||cal.index>=points.length-1||val(cal.max_mae)<0)
+    throw Error('Use an interior calibration index and a nonnegative error limit.');
+  const ref=parseRows(cmp.reference),next=parseRows(cmp.candidate),a=micro(cmp.atol),r=micro(cmp.rtol);
+  checkRule(a,r);
+  if(ref.length!==next.length||ref.some((p,i)=>p[0]!==next[i][0]))throw Error('Comparison grids do not match.');
+  return {doc,points,t:{ref,next,a,r}}
+}
+function projectState(grade,message){
+  proj('Status').dataset.grade=grade;
+  proj('Status').textContent=message
+}
+function clearReport(){
+  currentProject=currentReport=null;
+  proj('Save').disabled=proj('Report').disabled=true;
+  proj('Error').textContent='';
+  proj('Summary').textContent='Two checks, one file';
+  projectState('idle','Not run');
+  proj('Note').textContent='Use your current checks or open a saved project. Both checks must pass.';
+  for(const key of ['cal','rev']){
+    $(key+'State').textContent='';$(key+'State').dataset.grade=''
+  }
+  const n=threshold();
+  $('calMetric').textContent=ready&&revealed?'Point '+selected+' of '+data.length:'Choose a point';
+  $('calNote').textContent=ready&&revealed&&n!==null?'Maximum mean error '+number(n):'Reveal the reading and enter a maximum error in Experiment.';
+  $('revMetric').textContent=record?record.d.rows.length+' paired rows':'Run a comparison';
+  $('revNote').textContent=record?'Absolute limit '+decimalText(record.t.a)+', relative fraction '+decimalText(record.t.r):'Compare two tables and set their tolerances.'
+}
+function showProject(){
+  clearReport();
+}
+function setProjectLock(on){
+  projectBusy=on;
+  for(const id of ['projectOpen','projectExample','projectName','projectRun','measureMode','compareMode','projectMode','editExperiment','editComparison'])$(id).disabled=on
+}
+function captureProject(){
+  if(!ready||!revealed||threshold()===null)throw Error('Reveal a reading and set a maximum error in Experiment first.');
+  if(!record)throw Error('Run the revision comparison before collecting your checks.');
+  const {a,r,ref,next}=record.t;
+  return JSON.stringify({schema:'fieldbook.project/1',title:validateTitle(proj('Name').value),
+    calibration:{points:data.map(p=>p.map(number)),index:selected,max_mae:number(threshold())},
+    comparison:{reference:ref.map(p=>p.map(decimalText)),candidate:next.map(p=>p.map(decimalText)),atol:decimalText(a),rtol:decimalText(r)}})
+}
+async function runProject(load){
+  if(projectBusy)return;
+  clearReport();setProjectLock(true);projectState('busy','Replaying…');
+  try{
+    const {doc,points,t}=parseProject(await load());
+    const {index,max_mae}=doc.calibration,limit=Number(max_mae);
+    const one=validate(await evaluateTrial(limit,points,index),points,index);
+    if(one.max_mae!==limit||one.status!==(one.fitted_mae>limit?'review':'pass'))
+      throw Error('Inconsistent calibration verdict.');
+    const two=await evaluateComparison(t);
+    const grade=one.status==='pass'&&two.status==='pass'?'pass':'review';
+    // Neither workspace changes until both engines return a checked result.
+    data=points;selected=index;best=one.recommended;rows=[null,...one.rows];ready=true;
+    shown=false;revealed=true;$('limit').value=number(limit);controls(true);draw();
+    pendingRead++;generation++;
+    ui('Ref').value=csv(t.ref);ui('New').value=csv(t.next);
+    ui('Atol').value=decimalText(t.a);ui('Rtol').value=decimalText(t.r);
+    ui('Run').disabled=false;displayComparison(two,t);
+    currentProject=doc;
+    currentReport={schema:'fieldbook.project-result/1',title:doc.title,status:grade,calibration:one,comparison:two};
+    proj('Name').value=doc.title;proj('Summary').textContent=grade==='pass'?'Both checks passed':'Review the highlighted check'+(one.status===two.status?'s':'');
+    projectState(grade,grade==='pass'?'Pass · exit 0':'Review · exit 1');
+    proj('Note').textContent='Recalculated locally from the saved inputs. Edit either check to try another set of limits.';
+    for(const [key,part] of [['cal',one],['rev',two]]){
+      $(key+'State').textContent=part.status==='pass'?'Pass':'Review';$(key+'State').dataset.grade=part.status
+    }
+    $('calMetric').textContent=short(one.fitted_mae)+' mean error';
+    $('calNote').textContent='Limit '+max_mae+' · '+one.holdout+' held out · chosen x = '+fmt(one.load);
+    $('revMetric').textContent=two.outside+' of '+two.rows.length+' outside';
+    $('revNote').textContent=two.outside?'First at x = '+decimalText(two.rows[two.first][0])+'. Largest excess at x = '+decimalText(two.rows[two.worst][0])+'.':'All paired values are within tolerance.';
+    proj('Save').disabled=proj('Report').disabled=false
+  }catch(e){
+    clearReport();projectState('invalid','Invalid · exit 2');
+    proj('Error').textContent='Project could not be evaluated. '+e.message
+  }finally{setProjectLock(false)}
+}
+$('projectMode').onclick=()=>mode('project');
+$('editExperiment').onclick=()=>mode(false);
+$('editComparison').onclick=()=>mode(true);
+proj('Name').oninput=()=>{
+  if(currentProject){
+    try{
+      const title=validateTitle(proj('Name').value);
+      currentProject.title=currentReport.title=title;proj('Error').textContent='';
+      proj('Save').disabled=proj('Report').disabled=false
+    }catch(e){
+      proj('Error').textContent=e.message;proj('Save').disabled=proj('Report').disabled=true
+    }
+  }
+};
+proj('Open').onclick=()=>proj('File').click();
+proj('File').onchange=()=>{
+  const f=proj('File').files[0];if(!f)return;
+  proj('File').value='';
+  runProject(async()=>{
+    if(f.size>32768)throw Error('Project exceeds 32768 bytes.');
+    return new TextDecoder('utf-8',{fatal:true}).decode(await f.arrayBuffer())
+  })
+};
+proj('Example').onclick=()=>runProject(()=>JSON.stringify(starter));
+proj('Run').onclick=()=>runProject(captureProject);
+proj('Save').onclick=()=>exportBox(JSON.stringify(currentProject,null,2)+'\n','project.fieldbook.json');
+proj('Report').onclick=()=>exportBox(JSON.stringify(currentReport,null,2)+'\n','project-result.json');

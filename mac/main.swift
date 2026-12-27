@@ -118,7 +118,7 @@ final class Controller: NSObject, NSApplicationDelegate, WKNavigationDelegate, W
             return
         }
         guard !testing, message.name=="save", let body=message.body as? [String:String],
-              let name=body["name"], ["experiment.esk","result.json","baseline.fieldbook.json","comparison.json","comparison.esk"].contains(name),
+              let name=body["name"], ["experiment.esk","result.json","baseline.fieldbook.json","comparison.json","comparison.esk","project.fieldbook.json","project-result.json"].contains(name),
               let text=body["content"], text.utf8.count<=64000 else {
             replyHandler(nil,"Unexpected request");return
         }
@@ -185,7 +185,19 @@ final class Controller: NSObject, NSApplicationDelegate, WKNavigationDelegate, W
         await waitFor(()=>q('cmpStatus').dataset.verdict==='pass');
         q('measureMode').click();
         if(!q('dataset').textContent.includes('NIST'))throw new Error('mode switch failed');
-        return 'PASS WKWebView + native Eshkol: NIST, review, custom, export source, reset, compare, baseline, tolerance, return'
+        q('projectMode').click();q('projectExample').click();
+        await waitFor(()=>q('projectStatus').dataset.grade==='review');
+        q('projectSave').click();
+        const project=JSON.parse(q('saved').value);
+        if(project.schema!=='fieldbook.project/1'||project.calibration.index!==9)throw new Error('project export mismatch');
+        q('dismiss').click();q('editComparison').click();
+        q('cmpAtol').value='0.11';q('cmpAtol').dispatchEvent(new Event('input'));q('cmpRun').click();
+        await waitFor(()=>q('cmpStatus').dataset.verdict==='pass');
+        q('projectMode').click();q('projectRun').click();
+        await waitFor(()=>q('projectStatus').dataset.grade==='pass');
+        q('projectReport').click();
+        if(JSON.parse(q('saved').value).status!=='pass')throw new Error('combined report mismatch');
+        return 'PASS WKWebView + native Eshkol: NIST, review, custom, export source, reset, compare, baseline, tolerance, return, project, rerun'
         """
         view.callAsyncJavaScript(actions,arguments:[:],in:nil,in:.page) { result in
             switch result {
