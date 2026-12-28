@@ -78,7 +78,12 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          curl -fsSL --retry 3 https://apt.llvm.org/llvm-snapshot.gpg.key | gpg --dearmor | sudo tee /usr/share/keyrings/fieldbook-llvm.gpg >/dev/null
+          # A refused connection must be retried before GPG reads any input.
+          key="$RUNNER_TEMP/fieldbook-llvm.asc"
+          curl -fsSL --retry 4 --retry-all-errors --retry-max-time 180 \
+            --connect-timeout 20 --max-time 60 \
+            -o "$key" https://apt.llvm.org/llvm-snapshot.gpg.key
+          gpg --dearmor < "$key" | sudo tee /usr/share/keyrings/fieldbook-llvm.gpg >/dev/null
           echo "deb [signed-by=/usr/share/keyrings/fieldbook-llvm.gpg] https://apt.llvm.org/jammy/ llvm-toolchain-jammy-21 main" | sudo tee /etc/apt/sources.list.d/fieldbook-llvm.list
           sudo apt-get update -o Acquire::Retries=3
           sudo apt-get install -y --no-install-recommends clang-21 libllvm21 lld-21 libreadline-dev libsqlite3-dev libssl-dev libpcre2-dev libzstd-dev libncurses-dev libblas-dev liblapack-dev patchelf
