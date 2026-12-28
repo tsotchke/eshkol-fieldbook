@@ -81,6 +81,24 @@ The example is synthetic. One row needs review and one more is inconclusive. The
 
 For a second check, open **Full trace CSV** in [Motion](https://fieldbook.eshkol.ai/tools/motion) and hold out the number of new readings. Motion accepts up to 60 rows in total. Compare its two mean absolute errors with the linear and quadratic errors in Forecast. The programs share the same Eshkol fitting code.
 
+### Check someone else’s files
+
+Someone hands you a sheet and says the average error was 1.30 cm. Did they use the right readings, in the right order? Reversing the rows can leave the average unchanged.
+
+[Download the four harbor files](https://github.com/tsotchke/eshkol-fieldbook/raw/refs/heads/downloads/previews/forecast-sheet-1/harbor-data.zip) · [Check the ZIP](https://github.com/tsotchke/eshkol-fieldbook/blob/downloads/previews/forecast-sheet-1/harbor-data.sha256) · [Download the checker](https://raw.githubusercontent.com/tsotchke/eshkol-fieldbook/motion-linkage/tools/verify_handoff.py)
+
+Extract the four files into a folder called **harbor-data**. Use your own [native installation](#native-previews) and Python 3.10 or later. Keep the checker and the installed programs outside the folder you received.
+
+~~~sh
+python3 verify_handoff.py /path/to/native harbor-data
+~~~
+
+You should see **reproduced**, with 12 training rows and 2 scored rows. The checker reruns Forecast, compares each score, then runs Motion on the full trace with the final two rows held out. Both use the same fitting code. Reproduction says nothing about who recorded the data, when the plan was published or how well the models predict the next tide.
+
+To try it on your own work, use **Save plan**, **Filled CSV**, **Full trace CSV** and **Scores JSON**. Put **plan.json**, **observations.csv**, **trace.csv** and **scores.json** in one folder. Make sure you send the filled sheet, since your browser may have renamed it to avoid replacing the blank one. Motion accepts 60 rows in total.
+
+Exit 0 means the calculations agree. Exit 1 means the files or calculated results disagree. Exit 2 means the checker couldn’t complete the comparison. A large prediction error can still reproduce.
+
 ### Use the same files from a terminal
 
 Save a Forecast project whose final round is still awaiting a measurement. From the native suite, run the first command before collecting any of the readings and the second after all of them have arrived.

@@ -1,0 +1,68 @@
+name: Check received studies with published packages
+on:
+  push:
+    branches: [main, motion-linkage]
+    paths:
+      - ".github/workflows/received-study.yml"
+      - "tools/verify_handoff.py"
+      - "tools/tests/test_handoff.py"
+      - "studies/battery-20261228/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  replay:
+    name: Replay on ${{ matrix.target }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {os: ubuntu-22.04, target: linux-x64, arch: x64, digest: 'f53095e85f4db5a5a480d9e859b29146be5a15c1a1df36b28de33e101bcdd62e'}
+          - {os: ubuntu-22.04-arm, target: linux-arm64, arch: arm64, digest: '1fb5f187292251dd88eaa21200041346bc587ec2fd53f9c05604cddb7bfe1356'}
+          - {os: windows-latest, target: windows-x64, arch: x64, digest: 'a91d8f73d52bf2e13228ad3ab736b0fec3f24b46b60a52327a21807df8a8293e'}
+          - {os: windows-11-arm, target: windows-arm64, arch: arm64, digest: '2a713437cdf6b77105a96f62468a4a01565d386db73fef070da595665b858f22'}
+          - {os: macos-15-intel, target: macos-x64, arch: x64, digest: '78d4d493d15d10669d7302144eb3440beeadacf119b48c6c819130a09e94c931'}
+          - {os: macos-15, target: macos-arm64, arch: arm64, digest: '48ec9402269995b5d9e7cdda20c26a7639a2542aea4a87845f151c7b00de0f2c'}
+    env:
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+          architecture: ${{ matrix.arch }}
+      - name: Restore the published 7b0106a native package
+        shell: python
+        env:
+          TARGET: ${{ matrix.target }}
+          DIGEST: ${{ matrix.digest }}
+        run: |
+          import hashlib, os, subprocess, tarfile, zipfile
+          from pathlib import Path
+          target = os.environ['TARGET']
+          suffix = '.zip' if target.startswith('windows-') else '.tar.gz'
+          file = Path(os.environ['RUNNER_TEMP']) / ('Eshkol-' + target + suffix)
+          url = ('https://raw.githubusercontent.com/tsotchke/eshkol-fieldbook/'
+                 'e51a53f9430598ba0472e90f11de7f700117f552/previews/7b0106a/' + file.name)
+          subprocess.run(['curl', '-fsSL', '--retry', '4', '--retry-all-errors',
+                          '--connect-timeout', '20', '--max-time', '180',
+                          '-o', str(file), url], check=True, timeout=420)
+          if hashlib.sha256(file.read_bytes()).hexdigest() != os.environ['DIGEST']:
+              raise ValueError('download differs from the published package')
+          dest = Path('installed')
+          dest.mkdir()
+          if suffix == '.zip':
+              with zipfile.ZipFile(file) as package:
+                  package.extractall(dest)
+          else:
+              with tarfile.open(file) as package:
+                  package.extractall(dest, filter='data')
+      - name: Reproduce both predictions and detect inconsistent files
+        run: python tools/tests/test_handoff.py installed replay-cases

@@ -20,6 +20,8 @@ The [NOAA data API](https://api.tidesandcurrents.noaa.gov/api/prod/) supplies si
 
 [Input project](before.json) · [Time and scoring rule](registration.json) · [Predictions](predictions.json) · [Observed positions](observations.csv)
 
+[Download the four data files](https://github.com/tsotchke/eshkol-fieldbook/raw/refs/heads/downloads/previews/forecast-sheet-1/harbor-data.zip) · [Check the readings with Forecast and Motion](../../SUITE.md#check-someone-elses-files)
+
 ## Replay without a network connection
 
 Use the native suite and run the commands from this directory. The program checks that the three original files match their recorded hashes. It reruns both predictions in Eshkol, scores the two observations independently and checks the results against the frozen predictions. A local timestamp by itself is no independent evidence of when a file was created.
