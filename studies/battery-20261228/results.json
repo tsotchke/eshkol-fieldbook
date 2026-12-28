@@ -1,0 +1,47 @@
+{
+  "schema": "eshkol.prospective-result/1",
+  "commit": "65f581fbac68224e68fc6e525f1e666199acc95a",
+  "rows": [
+    {
+      "target_utc": "2026-12-28 04:18",
+      "observed_m": 1.686,
+      "quality": "p",
+      "flags": "1,0,0,0",
+      "flagged": false,
+      "predicted_m": {
+        "velocity": 1.7132237762237765,
+        "acceleration": 1.6752969530469533,
+        "last": 1.638
+      },
+      "absolute_error_m": {
+        "velocity": 0.027223776223776586,
+        "acceleration": 0.010703046953046691,
+        "last": 0.04800000000000004
+      },
+      "within_limit": "acceleration"
+    },
+    {
+      "target_utc": "2026-12-28 04:24",
+      "observed_m": 1.7,
+      "quality": "p",
+      "flags": "1,0,0,0",
+      "flagged": false,
+      "predicted_m": {
+        "velocity": 1.7339265734265736,
+        "acceleration": 1.6846845654345657,
+        "last": 1.638
+      },
+      "absolute_error_m": {
+        "velocity": 0.03392657342657368,
+        "acceleration": 0.015315434565434272,
+        "last": 0.062000000000000055
+      },
+      "within_limit": "acceleration"
+    }
+  ],
+  "mean_absolute_error_m": {
+    "velocity": 0.030575174825175133,
+    "acceleration": 0.013009240759240481,
+    "last": 0.05500000000000005
+  }
+}

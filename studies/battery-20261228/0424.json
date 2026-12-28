@@ -1,0 +1,11 @@
+{
+  "fetched_utc": "2026-12-28T04:29:13.875213+00:00",
+  "source": "https://api.tidesandcurrents.noaa.gov/api/prod/datagetter?product=water_level&begin_date=20261228%2004:17&end_date=20261228%2004:25&station=8518750&datum=MLLW&time_zone=gmt&units=metric&format=json&application=EshkolFieldbook",
+  "observation": {
+    "t": "2026-12-28 04:24",
+    "v": "1.7",
+    "s": "0.046",
+    "f": "1,0,0,0",
+    "q": "p"
+  }
+}
