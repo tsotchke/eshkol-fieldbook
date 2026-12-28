@@ -1,5 +1,9 @@
 # Eshkol Fieldbook
 
+**[Try a recorded flight](https://fieldbook.eshkol.ai/tools/flight/)** · [All browser tools](https://fieldbook.eshkol.ai/tools/) · [Review history](https://fieldbook.eshkol.ai/tools/history/#compare) · [Source and replay instructions](https://github.com/tsotchke/eshkol-fieldbook/blob/motion-linkage/benchmarks/FLIGHT.md)
+
+Which model would you use to predict the next two positions? The flight study checks 115 one-second windows from a recorded trajectory. Change the error limit and see how often each model misses it. The calculation runs in your browser.
+
 At x = 5, a reading fell from **4.50 to 4.39**. Is that a bug, noise, or a change worth chasing?
 
 [**Open Fieldbook in your browser**](https://tsotchke.github.io/eshkol-fieldbook/) · [**Download the offline browser app**](https://github.com/tsotchke/eshkol-fieldbook/raw/refs/heads/downloads/Fieldbook-browser.zip) · [Check the download](https://github.com/tsotchke/eshkol-fieldbook/blob/downloads/SHA256SUMS) · [Build from source](#build-from-source)
