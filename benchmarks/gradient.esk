@@ -1,0 +1,16 @@
+;; Same squared loss and opposite training gradients. Synthetic scalar model.
+;; Evaluate the same loss at weights on opposite sides of the optimum.
+(define (emit x w)
+  (let ((loss (lambda (p) (let ((r (* p x))) (* r r)))))
+    (display x) (display ",") (display (loss w))
+    (display ",") (display (derivative loss w)) (newline)))
+(display "input,loss,gradient") (newline)
+(emit 1.0 0.5)
+(emit 2.0 0.5)
+(emit 3.0 0.5)
+(emit 4.0 0.5)
+(display "input,loss,gradient") (newline)
+(emit 1.0 -0.5)
+(emit 2.0 -0.5)
+(emit 3.0 -0.5)
+(emit 4.0 -0.5)

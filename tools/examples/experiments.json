@@ -1,0 +1,133 @@
+[
+  {
+    "schema": "eshkol.experiment/1",
+    "question": "A cart crosses the marks at 0, 1, 4 and 9 metres. Which reading best separates the models for the time you can afford?",
+    "history": [
+      [
+        0,
+        0
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        2,
+        4
+      ],
+      [
+        3,
+        9
+      ]
+    ],
+    "rounds": [
+      {
+        "offers": [
+          [
+            4,
+            1
+          ],
+          [
+            5,
+            10
+          ]
+        ],
+        "tolerance_m": 0.1,
+        "observation": null
+      }
+    ]
+  },
+  {
+    "schema": "eshkol.experiment/1",
+    "question": "The readings lie on a straight line. Can this instrument distinguish the two models?",
+    "history": [
+      [
+        0,
+        2
+      ],
+      [
+        1,
+        5
+      ],
+      [
+        2,
+        8
+      ],
+      [
+        3,
+        11
+      ]
+    ],
+    "rounds": [
+      {
+        "offers": [
+          [
+            4,
+            1
+          ],
+          [
+            5,
+            1
+          ]
+        ],
+        "tolerance_m": 0.01,
+        "observation": null
+      }
+    ]
+  },
+  {
+    "schema": "eshkol.experiment/1",
+    "question": "A sensor reported 20 m at 4 s. Did either prediction survive? Inspect the next round before recording another reading.",
+    "history": [
+      [
+        0,
+        0
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        2,
+        4
+      ],
+      [
+        3,
+        9
+      ]
+    ],
+    "rounds": [
+      {
+        "offers": [
+          [
+            4,
+            1
+          ],
+          [
+            5,
+            10
+          ]
+        ],
+        "tolerance_m": 0.1,
+        "observation": {
+          "index": 0,
+          "value_m": 20
+        }
+      },
+      {
+        "offers": [
+          [
+            5,
+            1
+          ],
+          [
+            6,
+            2
+          ]
+        ],
+        "tolerance_m": 0.1,
+        "observation": null
+      }
+    ]
+  }
+]

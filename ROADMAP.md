@@ -6,7 +6,11 @@ That handoff is the first test of Fieldbook. The longer-term goal is for another
 
 [Try Fieldbook](README.md) · [Inspect a project](examples/starter.fieldbook.json) · [Check the builds](https://github.com/tsotchke/eshkol-fieldbook/actions/workflows/checks.yml)
 
-## The work in order
+## Development in parallel
+
+Follow [the current suite](SUITE.md) to run the working previews. A check in one area does not finish another. The release criteria for the experiments, libraries, tools and adoption trials stay independent.
+
+## Fieldbook file formats by version
 
 **0.2 · The two checks.** Calibration fits a single curvature parameter and tests the prediction on unused measurements. Comparison checks two tables against an explicit tolerance. Both work offline. A saved baseline can be reused with a later table. Executable snapshots let you inspect the calculation in Eshkol.
 
@@ -16,7 +20,7 @@ That handoff is the first test of Fieldbook. The longer-term goal is for another
 
 ## Parallel work
 
-These are proposals with tests for deciding whether to keep investing. They are not claims about current functionality.
+The table lists the outcomes to test. Progress on a prototype still needs confirmation on unfamiliar inputs.
 
 | Area | First useful deliverable | Evidence we need |
 |---|---|---|

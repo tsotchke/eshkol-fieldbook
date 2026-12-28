@@ -69,6 +69,7 @@ function state(status,label){
   ui('Status').dataset.verdict=status;ui('Status').textContent=label
 }
 function invalidate(message='',loading=false){
+  $('rawOutcome').hidden=true;
   ++generation;record=null;
   ui('Blank').hidden=false;ui('Data').hidden=true;ui('Output').hidden=true;
   ui('Run').disabled=loading;
@@ -85,14 +86,14 @@ async function evaluateComparison(t){
 }
 function displayComparison(d,t){
     const {ref}=t;
-    record={d,t};
+    record={d,t};describeDecision(d);
     ui('Count').textContent=d.outside+' of '+ref.length;
     ui('Summary').textContent=d.outside?'First outside at x = '+decimalText(d.rows[d.first][0])+
       '. Largest excess at x = '+decimalText(d.rows[d.worst][0])+'.':'All changes fall within their limits.';
     ui('Slide').max=ref.length-1;
     ui('Data').hidden=false;ui('Blank').hidden=true;ui('Output').hidden=false;
     ui('First').disabled=ui('Worst').disabled=!d.outside;
-    state(d.status,d.outside?'Review · exit 1':'Pass · exit 0');
+    state(d.status,d.outside?'Check highlighted readings':'Within limits');
     ui('Table').innerHTML=d.rows.map(([x,b,c,v,l],i)=>{
       const fail=Math.abs(v)>l;
       return '<tr class="'+(fail?'bad':'')+'"><td>'+(i+1)+'</td>'+
@@ -141,9 +142,12 @@ function inspect(i){
 }
 
 function example(){
+  rawDetach();
   pendingRead++;ui('Ref').value=initial;ui('New').value=changed;
   ui('Atol').value='0.02';ui('Rtol').value='0.01';compare()
 }
+const recordedTimings=@@TIMINGS@@;
+@@REPEAT_JS@@
 @@PROJECT_UI@@
 function mode(on){
   const project=on==='project';

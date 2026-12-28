@@ -1,0 +1,30 @@
+(define start-time (vector-ref xs 0))
+(define duration (- (vector-ref xs (- train 1)) start-time))
+(define (u i) (/ (* 1.0 (- (vector-ref xs i) start-time)) duration))
+(define mean-u
+  (/ (let loop ((i 0) (s 0.0))
+       (if (= i train) s (loop (+ i 1) (+ s (u i))))) train))
+(define mean-y
+  (/ (let loop ((i 0) (s 0.0))
+       (if (= i train) s (loop (+ i 1) (+ s (vector-ref ys i))))) train))
+(define (z i) (- (u i) mean-u))
+(define (dy i) (- (vector-ref ys i) mean-y))
+(define (sq a) (* a a))
+(define s2 (let loop ((i 0) (s 0.0))
+             (if (= i train) s (loop (+ i 1) (+ s (sq (z i)))))))
+(define slope
+  (/ (let loop ((i 0) (s 0.0))
+       (if (= i train) s (loop (+ i 1) (+ s (* (z i) (dy i)))))) s2))
+;; Remove both the constant and the linear projection from the quadratic term.
+(define skew
+  (/ (let loop ((i 0) (s 0.0))
+       (if (= i train) s (loop (+ i 1) (+ s (* (z i) (sq (z i))))))) s2))
+(define (q i) (- (- (sq (z i)) (/ s2 train)) (* skew (z i))))
+(define q2 (let loop ((i 0) (s 0.0))
+             (if (= i train) s (loop (+ i 1) (+ s (sq (q i)))))))
+(when (< q2 1.0e-12) (reject-input))
+(define bend
+  (/ (let loop ((i 0) (s 0.0))
+       (if (= i train) s (loop (+ i 1) (+ s (* (q i) (dy i)))))) q2))
+(define (line-at i) (+ mean-y (* slope (z i))))
+(define (curve-at i) (+ (line-at i) (* bend (q i))))

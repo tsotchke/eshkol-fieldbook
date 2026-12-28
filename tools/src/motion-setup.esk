@@ -1,0 +1,15 @@
+;; Inputs xs (seconds), ys (metres), holdout. Only the prefix enters the fit.
+(define (reject-input)
+  (display "{\"schema\":\"eshkol.motion/1\",\"status\":\"invalid\"}") (newline) (exit 2))
+(define samples (vector-length xs))
+(define (point-ok i)
+  (if (= i samples) #t
+      (and (real? (vector-ref xs i)) (real? (vector-ref ys i))
+           (< (abs (vector-ref xs i)) 1000000.0)
+           (< (abs (vector-ref ys i)) 1000000.0)
+           (or (= i 0) (> (vector-ref xs i) (vector-ref xs (- i 1))))
+           (point-ok (+ i 1)))))
+(unless (and (>= samples 5) (<= samples 60) (= samples (vector-length ys))
+             (integer? holdout) (>= holdout 1) (<= holdout (- samples 4))
+             (point-ok 0)) (reject-input))
+(define train (- samples holdout))

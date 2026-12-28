@@ -1,6 +1,6 @@
 # Motion and Linkage
 
-Two offline tools for working with measurements. Both take CSV files, calculate locally in Eshkol and let you save the numbers and the Eshkol program that produced them. The starting datasets are synthetic.
+For prospective tests and shareable lessons, see [Forecast](../SUITE.md#try-a-handoff). Motion and Linkage are two offline tools for working with measurements. Both take CSV files, calculate locally in Eshkol and let you save the numbers and the Eshkol program that produced them. The starting datasets are synthetic.
 
 ## Motion
 
@@ -57,4 +57,4 @@ python3 tests/exports.py build build/ui-tests
 python3 tests/downloads.py build build/downloads
 ```
 
-The [motion equations](src/motion.esk) and [arm geometry](src/linkage.esk) run in the browser VM and the native executables. The browser draws the plots, prepares files and exports the DXF. The Python caller handles data entry and process execution. See the [MIT license](../LICENSE).
+The [shared motion equations](src/trajectory.esk) and [arm geometry](src/linkage.esk) run in the browser VM and the native executables. The browser draws the plots, prepares files and exports the DXF. The Python caller handles data entry and process execution. See the [MIT license](../LICENSE).

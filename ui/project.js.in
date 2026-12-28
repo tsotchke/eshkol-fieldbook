@@ -104,7 +104,7 @@ async function runProject(load){
     currentProject=doc;
     currentReport={schema:'fieldbook.project-result/1',title:doc.title,status:grade,calibration:one,comparison:two};
     proj('Name').value=doc.title;proj('Summary').textContent=grade==='pass'?'Both checks passed':'Review the highlighted check'+(one.status===two.status?'s':'');
-    projectState(grade,grade==='pass'?'Pass · exit 0':'Review · exit 1');
+    projectState(grade,grade==='pass'?'Both checks passed':'Check highlighted results');
     proj('Note').textContent='Recalculated locally from the saved inputs. Edit either check to try another set of limits.';
     for(const [key,part] of [['cal',one],['rev',two]]){
       $(key+'State').textContent=part.status==='pass'?'Pass':'Review';$(key+'State').dataset.grade=part.status

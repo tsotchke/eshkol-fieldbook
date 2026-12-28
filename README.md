@@ -1,4 +1,12 @@
-# Eshkol Fieldbook
+# Eshkol experiment suite
+
+[Open the guide for this development branch](SUITE.md) · [Build the models](tools/README.md) · [See the project plan](ROADMAP.md)
+
+The four browser applications share Eshkol code with native programs. **Fieldbook** compares repeated measurements. **Motion** estimates a trajectory. **Linkage** checks targets against a design. **Forecast** lets one author save a question and predictions, and another record what happened. The Python caller and local agent share the native executables.
+
+The public 0.3 website has its own release cycle. For the additions on this branch, use the [suite build instructions](SUITE.md#build-from-source).
+
+## Eshkol Fieldbook
 
 At x = 5, a reading fell from **4.50 to 4.39**. Is that a bug, noise, or a change worth chasing?
 

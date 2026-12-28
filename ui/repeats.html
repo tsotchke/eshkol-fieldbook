@@ -1,0 +1,21 @@
+<details id="rawBox"><summary>Compare repeated measurements from CSV files</summary>
+  <div>
+  <p id="rawOrigin">Choose two raw CSV files with headers. The selected measurement is reduced to one median per group.</p>
+  <div class="rawGrid">
+    <label>Baseline CSV<input type="file" id="rawA" accept=".csv,text/csv"></label>
+    <label>Candidate CSV<input type="file" id="rawB" accept=".csv,text/csv"></label>
+    <label>Group rows by<select id="rawX"></select></label>
+    <label>Measure<select id="rawY"></select></label>
+  </div>
+  <div class="bar">
+    <button disabled id="rawRun" class="main">Compare medians</button>
+    <button id="rawReset">Use recorded checkpoint runs</button>
+  </div>
+  <p id="rawInfo" role="status"></p>
+  <details><summary>How are repeated rows handled?</summary>
+    <p>Choose two comma-separated files with the same named columns. Use simple unquoted fields. Pick a numeric grouping column and a numeric measurement. Both files need 2–60 matching groups with equal counts per group. If there is an iteration column, its identifiers must match within each group. Each table may contain up to 20,000 readings in 2 MiB.</p>
+    <p>Each point below is the median for one group. Check the units yourself. With your own files, set the limits in the comparison form before judging the result. A saved baseline or Eshkol export contains the reduced table, so keep your raw files too.</p>
+  </details>
+</div>
+</details>
+<p id="rawOutcome" role="status" hidden></p>

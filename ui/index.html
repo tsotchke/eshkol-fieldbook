@@ -126,6 +126,7 @@ tr.bad td:last-child{color:var(--red);font-weight:bold}
 #projectPage .inside section{padding-left:0;padding-right:0}
 #projectPage pre{white-space:pre-wrap;overflow-wrap:anywhere;padding:12px}
 @media(max-width:810px){.projectPanel{padding:14px}#projectName{font-size:19px}.projectSteps{grid-template-columns:1fr}.projectSteps section{padding:16px}nav button{padding:8px 7px;font-size:13px}}
+@@REPEAT_STYLE@@
 </style>
 <main>
 <header><div class="brand">∂ Eshkol <b>Fieldbook</b></div>
@@ -175,6 +176,7 @@ tr.bad td:last-child{color:var(--red);font-weight:bold}
 <section id="comparePage" hidden>
 <h1>Compare <em>revisions</em></h1>
 <p class="lede">Which readings changed enough to matter? Compare two tables on the same x values, then save the baseline for the next revision.</p>
+@@REPEAT_PANEL@@
 <div class="cmp-tools bar">
   <div class="buttons"><button id="cmpLoadRule">Open baseline</button><button id="cmpExample">Restore example</button></div>
   <span id="cmpEngine" class="small"></span>
@@ -217,7 +219,7 @@ tr.bad td:last-child{color:var(--red);font-weight:bold}
 <section id="cmpOutput" hidden>
  <h2>Keep this comparison</h2>
  <p class="small">Save the reference and tolerances to check another revision. The Eshkol snapshot includes both tables and runs this exact comparison.</p>
- <div class="buttons"><button id="cmpSave" class="main">Save baseline</button><button id="cmpEsk">Export check .esk</button><button id="cmpJson">Result JSON</button></div>
+ <div class="buttons"><button id="cmpSave" class="main">Save baseline</button><button id="candidateCSV">Candidate CSV</button><button id="cmpEsk">Export check .esk</button><button id="cmpJson">Result JSON</button></div>
  <details><summary>Inspect every row</summary>
   <div class="tablewrap"><table><thead><tr><th>Row</th><th>x</th><th>Baseline</th><th>Candidate</th><th>Change</th><th>Allowed</th><th>Verdict</th></tr></thead><tbody id="cmpTable"></tbody></table></div>
  </details>

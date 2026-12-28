@@ -1,0 +1,243 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Eshkol Forecast</title>
+<!-- @@LICENSE@@ -->
+<style>
+*{box-sizing:border-box}body{margin:0;color:#122d38;background:#f6f5ef;font:16px/1.5 system-ui,sans-serif}
+main{max-width:1160px;padding:22px 4% 48px;margin:auto}header,.row{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px}
+header{border-bottom:1px solid #cbd6d1;padding-bottom:18px}header strong{font-size:21px;letter-spacing:-.045em}
+h1,h2,p{margin:0}h1{margin:20px 0 8px;font-size:clamp(32px,5vw,54px);letter-spacing:-.05em;line-height:1.09}
+h2{font-size:20px;margin-bottom:7px}p,small,label{color:#48616a}small,label{font-size:14px}
+button,textarea,input,select{font:inherit;color:inherit;padding:9px 11px;background:white;border:1px solid #abc0be;border-radius:6px;max-width:100%;min-width:0}
+button,select{font-size:14px;cursor:pointer;font-weight:600}
+button:hover{background:#eff8f5}.go{color:white;background:#006860;border-color:#006860}.go:hover{background:#00544e}
+button:disabled{cursor:default;opacity:.45}textarea,input{display:block;width:100%;margin-top:5px}
+textarea{resize:vertical}textarea[readonly],input[readonly]{background:#f4f6f6}
+.grid{display:grid;grid-template-columns:minmax(260px,1fr) minmax(0,1.95fr);gap:16px;margin-top:14px}
+section,details{background:white;border-radius:12px;border:1px solid #d2dcd9;padding:18px;min-width:0}
+label{display:block;font-weight:550;margin:12px 0}#cases{margin-top:22px}
+#question{font:500 18px/1.4 system-ui;margin:0;border-color:#c6d3d1}
+#history,#offers{font:15px/1.4 ui-monospace,monospace}
+.outcome{background:#e4f3ef;border-left:4px solid #007268;padding:12px;color:#103b3a;margin:12px 0}
+.outcome.warn,#error{color:#953410;border-color:#bd501f;background:#fff2e6}
+#intro{max-width:800px}
+#result{color:#00665f;font-weight:650;margin:10px 0}
+.scroll{overflow:auto}table{width:100%;font-size:14px;text-align:right;border-collapse:collapse;font-variant-numeric:tabular-nums}
+td,th{padding:9px;border-bottom:1px solid #d2dcd9;white-space:nowrap}
+tr.pick{background:#e4f3ef;font-weight:650}
+#chart{width:100%;display:block}#read{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#read label{min-width:0}#read select{display:block;margin-top:5px;width:100%}
+#record{width:100%}#exports{justify-content:flex-start;margin:16px 0}details{margin-top:12px}pre{overflow:auto;max-height:280px}
+li{margin-bottom:8px}#error{padding:9px}#ledger{overflow-wrap:anywhere}#engine{color:#00665f}
+[hidden]{display:none!important}
+@media(max-width:780px){main{padding:13px}.grid{grid-template-columns:1fr}section{padding:13px}#read{grid-template-columns:1fr}#read label{margin:4px 0}}
+</style></head><body>
+<main>
+<header><strong>∂ Eshkol Forecast</strong><small id="engine" role="status">Starting Eshkol…</small></header>
+<h1>Which reading next?</h1>
+<p id="intro">Make two predictions before you measure. Compare constant velocity with constant acceleration and decide whether your next reading could tell them apart.</p>
+<div class="row" id="cases">
+<select id="gallery" aria-label="Starting experiment"><option value="0">Cart · unequal costs</option><option value="1">When both agree</option><option value="2">A surprising reading</option></select>
+<div class="row"><button id="reset">Start example</button><button id="new">New experiment</button><button id="open">Open project</button><input id="file" hidden type="file" accept=".json"></div></div>
+<label>Question or instructions<textarea id="question" maxlength="600" rows="2"></textarea></label>
+<p role="alert" id="error" hidden></p>
+<div class="grid">
+<section>
+<h2>Measurements</h2>
+<label>Time (s), position (m)<textarea id="history" spellcheck="false" rows="6"></textarea></label>
+<small>4–60 rows, in time order. For a new experiment, paste numbers without a header.</small>
+<label>Possible time (s), relative cost<textarea id="offers" spellcheck="false" rows="3"></textarea></label>
+<small>Use 1–12 later times. A cost of 2 takes twice the resources of a cost of 1.</small>
+<label>Allowed error per prediction (± m)<input id="tolerance" inputmode="decimal"></label>
+<button class="go" id="plan">Make predictions</button>
+<p id="locked" hidden>Save this round before you measure. To amend the inputs, start a new experiment.</p>
+</section>
+<section>
+<h2>Predictions</h2>
+<div class="outcome" id="recommend" role="status">Enter readings and offer times to begin.</div>
+<svg id="chart" viewBox="0 0 640 180" role="img" aria-label="Predicted positions at the selected time, with error bands"></svg>
+<div class="scroll"><table><thead><tr><th>Time (s)</th><th>Cost</th><th>Velocity fit (m)</th><th>Accel. fit (m)</th><th>Gap (m)</th><th>Score</th></tr></thead><tbody id="choices"></tbody></table></div>
+<small>The score is the gap beyond two error allowances, divided by cost. This is a planning rule. The bands describe your chosen limit, not statistical confidence.</small>
+<div id="read"><label>Measure at<select id="choice"></select></label>
+<label>Observed position (m)<input id="observed" inputmode="decimal" placeholder="Enter a new reading"></label></div>
+<button id="record" class="go">Record and score</button>
+<div id="result" role="status"></div>
+<button id="next" hidden>Plan the next reading</button>
+</section>
+</div>
+<div class="row" id="exports">
+<button id="project" class="go">Save project</button><button id="lesson">Save offline lesson</button>
+<button id="source">Eshkol program</button><button id="report">Results JSON</button>
+</div>
+<small>Projects store inputs and observations. Opening one recalculates every round. Keep dated copies if you need to establish when predictions were made. The three starting examples are synthetic.</small>
+<details open><summary>Observation history</summary><ol id="ledger"></ol></details>
+<details><summary>Inspect the current Eshkol program</summary><pre id="code"></pre></details>
+</main>
+<script id="initial" type="application/json">@@INITIAL@@</script>
+<script>@@VM@@</script>
+<script>
+'use strict';
+const kernel=@@KERNEL@@,examples=@@EXAMPLES@@;
+const shell='<!doctype html>\n'+document.documentElement.outerHTML;
+const $=id=>document.getElementById(id);
+const fmt=n=>Number(n.toPrecision(7)).toString();
+const dec=n=>n.toFixed(6).replace(/0+$/,'').replace(/\.$/,'');
+const csv=rows=>rows.map(r=>r.map(dec).join(',')).join('\n');
+const exact=(x,keys)=>x&&typeof x==='object'&&!Array.isArray(x)&&Object.keys(x).sort().join(',')===keys.split(' ').sort().join(',');
+const numeric=n=>typeof n==='number'&&Number.isFinite(n)&&Math.abs(n)<1000000&&Number(n.toFixed(6))===n;
+const copy=x=>JSON.parse(JSON.stringify(x));
+let vm,stdout=[],stderr=[],current=null,entries=[],draft=null,serial=0;
+function demand(ok,msg){if(!ok)throw Error(msg)}
+function safe(text){
+  demand(text.length<=65536,'Project too large.');
+  const data=JSON.parse(text);
+  let keys=0;
+  JSON.parse(text,(key,v)=>{if(v&&typeof v==='object'&&!Array.isArray(v))keys+=Object.keys(v).length;return v});
+  const tokens=text.match(/"(?:[^"\\]|\\.)*"|:/g)||[];
+  demand(tokens.filter(t=>t===':').length===keys,'Duplicate key in project.');
+  return data
+}
+function number(s){
+  demand(/^[+-]?(?:[0-9]{1,6}(?:\.[0-9]{1,6})?|\.[0-9]{1,6})$/.test(s.trim()),'Use plain decimals with up to six digits on either side of the decimal point.');
+  return Number(s)
+}
+const pairs=id=>$(id).value.trim().split(/\r?\n/).map(l=>l.split(',').map(number));
+function checkPairs(rows,lo,hi){
+  demand(Array.isArray(rows)&&rows.length>=lo&&rows.length<=hi&&rows.every((r,i)=>Array.isArray(r)&&r.length===2&&r.every(numeric)&&(!i||r[0]>rows[i-1][0])),'Use '+lo+'–'+hi+' numeric pairs with strictly increasing times.')
+}
+function evaluate(trace,round){
+  const offers=round.offers,obs=round.observation;
+  const vec=(name,items)=>'(define '+name+' (vector '+items.map(dec).join(' ')+'))';
+  const src=[vec('xs',[...trace,...offers].map(r=>r[0])),vec('ys',trace.map(r=>r[1])),vec('costs',offers.map(r=>r[1])),
+    '(define tolerance '+dec(round.tolerance_m)+')','(define chosen '+(obs?obs.index:-1)+')','(define observed '+(obs?dec(obs.value_m):0)+')',kernel].join('\n');
+  vm.ccall('repl_reset',null,[],[]);stdout=[];stderr=[];
+  vm.ccall('repl_eval',null,['string'],[src]);
+  const decode=v=>new TextDecoder().decode(Uint8Array.from(v));
+  if(stderr.length)throw Error(decode(stderr).slice(0,180));
+  const data=JSON.parse(decode(stdout).trim().split(/\r?\n/)[0]);
+  demand(data.schema==='eshkol.forecast/1'&&data.status==='ok'&&data.choices.length===offers.length&&data.choices.every(r=>r.length===6&&r.every(Number.isFinite)),'No stable fit. Check the spacing of the observations.');
+  return {data,src,trace,round}
+}
+function replay(doc){
+  demand(exact(doc,'schema question history rounds')&&doc.schema==='eshkol.experiment/1'&&typeof doc.question==='string'&&doc.question.trim()&&doc.question.length<=600,'Expected an eshkol.experiment/1 project with a question.');
+  checkPairs(doc.history,4,60);
+  demand(Array.isArray(doc.rounds)&&doc.rounds.length>=1&&doc.rounds.length<=12,'Use 1–12 rounds.');
+  let trace=doc.history;
+  return doc.rounds.map((r,i)=>{
+    demand(exact(r,'offers tolerance_m observation')&&numeric(r.tolerance_m)&&r.tolerance_m>=0&&trace.length<=60,'Invalid round or measurement count.');
+    checkPairs(r.offers,1,12);
+    demand(r.offers[0][0]>trace.at(-1)[0]&&r.offers.every(p=>p[1]>0),'Choose future times and positive costs.');
+    const o=r.observation;
+    demand((o===null&&i===doc.rounds.length-1)||(exact(o,'index value_m')&&Number.isInteger(o.index)&&o.index>=0&&o.index<r.offers.length&&numeric(o.value_m)),'Invalid or missing observation.');
+    const result=evaluate(trace,r);
+    if(o)trace=[...trace,[r.offers[o.index][0],o.value_m]];
+    return result
+  })
+}
+function summary(s){
+  return 'Velocity error '+fmt(s.linear_error_m)+' m · acceleration error '+fmt(s.accelerated_error_m)+' m. Within limit: '+s.within_limit+'.'
+}
+function draw(){
+  if(!current)return;
+  const {data,round}=entries.at(-1),row=data.choices[Number($('choice').value)],tol=round.tolerance_m;
+  const vals=[row[2],row[3]];
+  if(round.observation)vals.push(round.observation.value_m);
+  const lo=Math.min(...vals)-tol,hi=Math.max(...vals)+tol;
+  const x=v=>hi===lo?385:145+430*(v-lo)/(hi-lo);
+  let svg='';
+  vals.forEach((v,i)=>{
+    const y=28+i*55,col=['#28576a','#006e63','#983d17'][i];
+    svg+='<text x="0" y="'+(y+6)+'" font-size="17" fill="'+col+'">'+['Velocity','Acceleration','Observed'][i]+'</text>';
+    if(i<2)svg+='<path stroke="'+col+'" stroke-opacity=".25" stroke-width="16" d="M'+x(v-tol)+' '+y+' H'+x(v+tol)+'"/>';
+    svg+='<circle cx="'+x(v)+'" cy="'+y+'" r="6" fill="'+col+'"/><text x="'+x(v)+'" text-anchor="middle" y="'+(y+25)+'" font-size="16" fill="'+col+'">'+fmt(v)+'</text>'
+  });
+  $('chart').innerHTML=svg
+}
+function commit(doc){
+  const next=replay(doc);
+  current=doc;entries=next;draft=null;
+  const {data,trace,round,src}=entries.at(-1),o=round.observation;
+  $('question').value=doc.question;$('history').value=csv(trace);$('offers').value=csv(round.offers);$('tolerance').value=dec(round.tolerance_m);
+  for(const k of ['question','history','offers','tolerance'])$(k).readOnly=true;
+  $('plan').hidden=true;$('locked').hidden=!!o;
+  $('recommend').classList.toggle('warn',data.pick<0);
+  $('recommend').textContent=data.pick<0?'The models do not separate at these times. Try a more precise instrument or another observation.':'Best separation per unit of cost at '+fmt(data.choices[data.pick][0])+' s. The predictions differ by '+fmt(data.choices[data.pick][4])+' m.';
+  $('choices').innerHTML=data.choices.map((r,i)=>'<tr class="'+(i===data.pick?'pick':'')+'">'+r.map(n=>'<td>'+fmt(n)+'</td>').join('')+'</tr>').join('');
+  $('choice').replaceChildren(...round.offers.map(([t],i)=>new Option(fmt(t)+' s',String(i))));
+  $('choice').value=String(o?o.index:Math.max(data.pick,0));
+  $('observed').value=o?dec(o.value_m):'';
+  $('choice').disabled=$('observed').disabled=$('record').disabled=!!o;
+  $('next').hidden=!o||trace.length===60||entries.length===12;
+  $('result').textContent=o?summary(data.score):'';
+  $('ledger').replaceChildren(...entries.map(({round:r,data:d},i)=>{
+    const li=document.createElement('li'),v=r.observation;
+    li.textContent='Round '+(i+1)+' · '+(v?fmt(r.offers[v.index][0])+' s, '+fmt(v.value_m)+' m. '+summary(d.score):'Awaiting a measurement.');
+    return li
+  }));
+  $('code').textContent=src;$('exports').hidden=false;draw()
+}
+function edit(continuing){
+  draft=continuing?copy(current):null;
+  const last=entries.at(-1);
+  $('history').value=continuing?csv([...last.trace,[last.round.offers[last.round.observation.index][0],last.round.observation.value_m]]):'';
+  if(!continuing){$('question').value='';$('ledger').replaceChildren();$('tolerance').value=''}
+  $('question').readOnly=$('history').readOnly=continuing;
+  $('offers').value='';$('offers').readOnly=$('tolerance').readOnly=false;
+  current=null;entries=[];$('code').textContent='';
+  $('recommend').textContent='Enter candidate times and positive costs to make predictions.';
+  $('choices').replaceChildren();$('choice').replaceChildren();$('chart').replaceChildren();
+  $('observed').value='';$('result').textContent='';
+  $('plan').hidden=false;$('locked').hidden=$('next').hidden=$('exports').hidden=true;
+  $('choice').disabled=$('observed').disabled=$('record').disabled=true
+}
+function save(name,content,mime){
+  const link=document.createElement('a'),url=URL.createObjectURL(new Blob([content],{type:mime}));
+  link.href=url;link.download=name;document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),60000)
+}
+function lesson(){
+  const value=JSON.stringify(current).replace(/</g,'\\u003c');
+  return shell.replace(/(<script id="initial" type="application\/json">)[^<]*/,(_,prefix)=>prefix+value)
+}
+function guarded(f){
+  return async()=>{
+    const ticket=++serial;
+    $('error').hidden=true;
+    try{if(!vm)throw Error('Wait for Eshkol.');await f(ticket)}
+    catch(e){if(serial===ticket){$('error').hidden=false;$('error').textContent=e.message}}
+  }
+}
+$('reset').onclick=guarded(()=>commit(copy(examples[Number($('gallery').value)])));
+$('new').onclick=guarded(()=>edit(false));
+$('plan').onclick=guarded(()=>{
+  const doc=draft?copy(draft):{schema:'eshkol.experiment/1',question:$('question').value.trim(),history:pairs('history'),rounds:[]};
+  doc.rounds.push({offers:pairs('offers'),tolerance_m:number($('tolerance').value),observation:null});
+  commit(doc)
+});
+$('record').onclick=guarded(()=>{
+  const doc=copy(current);
+  demand(doc.rounds.at(-1).observation===null,'Reading already recorded.');
+  doc.rounds.at(-1).observation={index:Number($('choice').value),value_m:number($('observed').value)};
+  commit(doc)
+});
+$('next').onclick=guarded(()=>edit(true));
+$('choice').onchange=draw;
+$('open').onclick=()=>$('file').click();
+$('file').onchange=guarded(async ticket=>{
+  const f=$('file').files[0];$('file').value='';if(!f)return;
+  demand(f.size<=65536,'Project exceeds 64 KiB.');
+  const s=new TextDecoder('utf-8',{fatal:true}).decode(await f.arrayBuffer());
+  if(ticket===serial)commit(safe(s))
+});
+$('project').onclick=guarded(()=>save('experiment.json',JSON.stringify(current,null,2)+'\n','application/json'));
+$('lesson').onclick=guarded(()=>save('lesson.html',lesson(),'text/html'));
+$('source').onclick=guarded(()=>save('forecast.esk',entries.at(-1).src,'text/plain'));
+$('report').onclick=guarded(()=>save('results.json',JSON.stringify({schema:'eshkol.replay/1',rounds:entries.map(e=>e.data)},null,2)+'\n','application/json'));
+function bytes(s){return Uint8Array.from(atob(s),x=>x.charCodeAt(0))}
+(async()=>{
+  try{
+    vm=await EshkolVM({wasmBinary:bytes('@@WASM@@'),eshkolModulePackBytes:bytes('@@MODULES@@'),stdout:v=>stdout.push(v),stderr:v=>stderr.push(v)});
+    vm.ccall('repl_init',null,[],[]);
+    commit(safe($('initial').textContent));$('engine').textContent='Eshkol WebAssembly · offline'
+  }catch(e){$('error').hidden=false;$('error').textContent=e.message;$('engine').textContent='Could not open experiment'}
+})();
+</script></body></html>

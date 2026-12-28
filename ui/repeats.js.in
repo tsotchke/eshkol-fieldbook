@@ -1,0 +1,141 @@
+// Import raw, headered repeat measurements into the existing Eshkol comparison.
+const $raw = name => $('raw'+name);
+
+let selectedRuns = null, importSeq = 0;
+function parseRaw(text) {
+  const lines = text.replace(/^\uFEFF/,'').trimEnd().split(/\r?\n/);
+  if (lines.length<3 || lines.length>20001 || /["\0]/.test(text))
+    throw Error('Choose a header and 2–20,000 unquoted data rows.');
+  const fields = s => s.split(',').map(v=>v.trim());
+  const names=fields(lines[0]);
+  if (names.length<2 || names.length>64 || new Set(names).size!==names.length ||
+      names.some(n=>!n||n.length>100)) throw Error('Use 2–64 different, nonempty column names.');
+  const data=lines.slice(1).map((line,i)=>{
+    const row=fields(line);
+    if (row.length!==names.length) throw Error('Wrong field count on line '+(i+2)+'.');
+    return row
+  });
+  return {names,data}
+}
+function reduceRuns(table,xName,yName) {
+  if (xName===yName) throw Error('Choose different columns for the groups and readings.');
+  const X=table.names.indexOf(xName), Y=table.names.indexOf(yName);
+  const id=table.names.indexOf('iteration');
+  const result=new Map();
+  for (let i=0;i<table.data.length;i++) {
+    const row=table.data[i];
+    let x,y;
+    try { x=micro(row[X]); y=micro(row[Y]) }
+    catch(e){throw Error('Line '+(i+2)+'. '+e.message)}
+    if(!result.has(x))result.set(x,{samples:[],ids:new Set()});
+    const group=result.get(x);
+    if(id!==-1 && id!==X && id!==Y) {
+      const value=row[id];
+      if(!value||group.ids.has(value))throw Error('Empty or duplicate iteration on line '+(i+2)+'.');
+      group.ids.add(value)
+    }
+    group.samples.push(y)
+  }
+  if(result.size<2||result.size>60)throw Error('Choose a column with 2–60 distinct groups.');
+  return Array.from(result.entries()).sort(([x],[y])=>x-y).map(([x,g])=>{
+    const v=g.samples.sort((a,b)=>a-b);
+    const median=(v[Math.floor((v.length-1)/2)]+v[Math.floor(v.length/2)])/2;
+    if(!Number.isSafeInteger(median))throw Error('This median needs more than six decimal places. Change units first.');
+    return {x,median,n:v.length,ids:g.ids}
+  })
+}
+function rawNote(text,error=false) {
+  $raw('Info').dataset.error=error?'yes':'no';
+  $raw('Info').textContent=text
+}
+function clearReduced() {
+  ++pendingRead;
+  ui('Ref').value=''; ui('New').value=''; invalidate();
+  rawNote('Choose your columns and limits, then compare medians.')
+}
+function importPair(pair,recorded) {
+  const files=pair.map(parseRaw);
+  const names=files[0].names;
+  if(names.length!==files[1].names.length || !names.every(n=>files[1].names.includes(n)))
+    throw Error('The column names in the two files must match.');
+  selectedRuns=files;
+  for(const k of ['X','Y']) $raw(k).replaceChildren(...names.map(n=>new Option(n,n)));
+  const x=names.includes('elements')?'elements':names[0];
+  $raw('X').value=x;
+  $raw('Y').value=names.includes('write_us')&&x!=='write_us'?'write_us':names.find(n=>n!==x);
+  $raw('Run').disabled=false;
+  if (recorded) {
+    $raw('Origin').textContent='ESKM checkpoint timing · 15 trials per size. One implementation on a shared machine. The example flags changes over 5% in either direction. A flag alone cannot establish a regression. Select parse_us to compare read times.';
+    ui('Atol').value='0';ui('Rtol').value='0.05';
+    applyRuns()
+  } else {
+    ui('Atol').value='';ui('Rtol').value='';
+    rawNote('Both files loaded. Enter an absolute limit and a relative fraction below. Use 0 to disable either limit.');
+    $raw('Origin').textContent='Your files · '+$raw('A').files[0].name+' and '+$raw('B').files[0].name
+  }
+}
+function applyRuns(){
+  if(!selectedRuns)return;
+  clearReduced();
+  try{
+    const x=$raw('X').value, y=$raw('Y').value;
+    const [a,b]=selectedRuns.map(table=>reduceRuns(table,x,y));
+    if(a.length!==b.length || !a.every((g,k)=>g.x===b[k].x))throw Error('Both runs need the same groups.');
+    for(const [i,r] of a.entries()){
+      if(r.n!==b[i].n || ![...r.ids].every(id=>b[i].ids.has(id)))throw Error('Different repeat counts or iteration IDs at '+decimalText(r.x)+'.')
+    }
+    checkRule(micro(ui('Atol').value.trim()),micro(ui('Rtol').value.trim()));
+    const table=rows=>csv(rows.map(({x,median})=>[x,median]));
+    ui('Ref').value=table(a);ui('New').value=table(b);
+    const ns=a.map(g=>g.n);
+    rawNote(y+' by '+x+' · '+a.length+' groups · '+Math.min(...ns)+(Math.max(...ns)===Math.min(...ns)?'':'–'+Math.max(...ns))+' readings per group in each run.');
+    compare()
+  }catch(e){invalidate(e.message);rawNote(e.message,true)}
+}
+async function chooseRuns(){
+  const seq=++importSeq;
+  clearReduced();selectedRuns=null;$raw('Run').disabled=true;
+  for(const key of ['X','Y'])$raw(key).replaceChildren();
+  $raw('Origin').textContent='Choose one file from each run. Both stay on this device.';
+  const files=['A','B'].map(k=>$raw(k).files[0]);
+  if(files.some(f=>!f)){rawNote('Choose both files.');return}
+  try{
+    if(files.some(f=>f.size>2097152))throw Error('Each file must be no larger than 2 MiB.');
+    const pair=await Promise.all(files.map(async f=>new TextDecoder("utf-8",{fatal:true}).decode(await f.arrayBuffer())));
+    if(seq===importSeq)importPair(pair,false)
+  }catch(e){if(seq===importSeq)rawNote(e.message,true)}
+}
+function rawExample(){
+  ++importSeq;clearReduced();$raw('A').value='';$raw('B').value='';
+  importPair(recordedTimings,true)
+}
+for(const k of ['A','B'])$raw(k).onchange=chooseRuns;
+for(const k of ['X','Y'])$raw(k).onchange=clearReduced;
+$raw('Run').onclick=applyRuns;
+$raw('Reset').onclick=rawExample;
+function rawDetach(){
+  ++importSeq; $raw('Origin').textContent='Using the comparison tables below.';
+  rawNote(selectedRuns?'Choose Compare medians to replace the current tables with the selected files.':'Choose both files to reduce repeated measurements.')
+}
+for(const k of ['Ref','New'])ui(k).addEventListener('input',rawDetach);
+for(const key of ['loadRef','loadNew','cmpRule','projectFile','projectExample'])$(key).addEventListener(key==='projectExample'?'click':'change',rawDetach);
+function describeDecision(d){
+  const box=$raw('Outcome');
+  const n=d.rows.length;
+  let phrase='All '+n+' changes are within the limits.';
+  if(d.outside){
+    const [x,b,c,delta,allowed]=d.rows[d.worst];
+    const pct=b===0?'':' ('+(delta>0?'+':'')+(delta/Math.abs(b)*100).toFixed(2)+'%)';
+    phrase=d.outside+' of '+n+' readings outside the limits. At x = '+decimalText(x)+', the reading went from '+decimalText(b)+' to '+decimalText(c)+pct+'. Allowed change at this point was '+decimalText(allowed)+'.'
+  }
+  box.textContent=phrase;
+  box.dataset.review=d.outside?'yes':'no';
+  box.hidden=false
+}
+$('candidateCSV').onclick=()=>{
+  if(!record)return;
+  exportBox(csv(record.t.next)+'\n','candidate.csv');
+  $('replay').hidden=true;
+  $('exportHeading').textContent='Candidate table';
+  $('exportDesc').textContent='These are the two columns used in the comparison. Keep the original raw file with this table.';
+};

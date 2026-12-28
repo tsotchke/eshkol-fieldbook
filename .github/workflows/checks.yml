@@ -191,6 +191,40 @@ jobs:
           python fieldbook/tools/tests/browser.py tools-build tools-build/ui-tests
           python fieldbook/tools/tests/exports.py tools-build tools-build/ui-tests
           python fieldbook/tools/tests/downloads.py tools-build tools-build/downloads
+      - name: Check repeated readings, model gradients and resumed batches
+        env:
+          ESHKOL_CHROMIUM: '1'
+        run: |
+          python fieldbook/tests/series.py build/native build/series-tests
+          python fieldbook/tests/series_browser.py build
+          python fieldbook/tests/stream_check.py build/native build/stream-tests
+          python fieldbook/tests/gradient.py build/native build/gradient-tests
+      - name: Check experiment replay, lesson downloads and the local agent
+        env:
+          ESHKOL_CHROMIUM: '1'
+        run: |
+          python fieldbook/tools/tests/test_agent_server.py tools-build/native
+          python fieldbook/tools/tests/test_forecast.py tools-build/native
+          python fieldbook/tools/tests/publish.py tools-build tools-build/publication
+      - name: Prepare redistributable Linux model executables
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          set -euo pipefail
+          for exe in tools-build/native/{motion,linkage,forecast}; do
+            if patchelf --print-needed "$exe" | grep -Fxq libblas.so.3; then
+              test -f build/native/lib/libblas.so.3
+              patchelf --set-rpath "\$ORIGIN/lib" "$exe"
+            fi
+          done
+      - name: Restore the combined native tools and offline pages
+        run: python fieldbook/suite.py build tools-build previews
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Eshkol-tools-${{ matrix.target }}
+          path: previews/
+          if-no-files-found: error
+          retention-days: 14
       - name: Replay exported checks through the installed compiler
         run: python fieldbook/tests/acceptance.py --out build --phase exports
       - name: Check architecture and replay the restored packages

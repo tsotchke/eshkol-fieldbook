@@ -1,0 +1,38 @@
+{
+  "schema": "eshkol.experiment/1",
+  "question": "A cart crosses the marks at 0, 1, 4 and 9 metres. Which reading best separates the models for the time you can afford?",
+  "history": [
+    [
+      0,
+      0
+    ],
+    [
+      1,
+      1
+    ],
+    [
+      2,
+      4
+    ],
+    [
+      3,
+      9
+    ]
+  ],
+  "rounds": [
+    {
+      "offers": [
+        [
+          4,
+          1
+        ],
+        [
+          5,
+          10
+        ]
+      ],
+      "tolerance_m": 0.1,
+      "observation": null
+    }
+  ]
+}
