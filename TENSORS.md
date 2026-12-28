@@ -95,6 +95,40 @@ python3 tensor_check.py base.json disconnected.json --exact --engine ./tensor-ch
 
 Choose either **--exact** or **--policy**. For a repeatable CI check, commit the policy with the baseline. The CLI writes JSON to standard output. Exit **0** means every value was within its limit. Exit **1** requests review. Exit **2** means no comparison could be completed. Preserve reports on failed runs without publishing sensitive data.
 
+## Check every change in GitHub Actions
+
+Save two snapshots and the policy in your project, or generate the candidate during the job. The three paths below are examples. Set them to the files your job produces.
+
+~~~yaml
+name: Check model gradients
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  gradients:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - uses: tsotchke/eshkol-fieldbook/actions/gradient-check@d3bd9d51d977bbaa245e15ecd410dbec23929e45
+        with:
+          reference: snapshots/reference.json
+          candidate: snapshots/candidate.json
+          policy: snapshots/limits.json
+~~~
+
+To flag every difference, replace the **policy** line with `exact: "true"`. Supplying both options or neither stops the check.
+
+The action downloads [Gradient check 0.1.1](https://github.com/tsotchke/eshkol-fieldbook/releases/tag/gradient-check-v0.1.1) for the runner and verifies its SHA-256 digest before starting Eshkol. It supports Linux, macOS and Windows on x64 and ARM64. Use Python 3.10 or newer. The checker reads the two files on the runner and prints counts. It doesn’t upload a report or print the input values. Keep private snapshots out of public repositories and generate them on a runner you trust.
+
+A pass lets the job continue. A change outside the policy or an invalid comparison fails the step. The **status** output distinguishes `pass`, `review` and `invalid`. **outside** counts the values beyond their limits and stays empty if the check couldn’t run. To find the exact case and tensor, use the same inputs with the browser or the command line.
+
+[See the release tests on all six runners](https://github.com/tsotchke/eshkol-fieldbook/actions/runs/52382021848) · [Read the action source](actions/gradient-check/run.py)
+
 ## Understand the numbers
 
 A value is outside if its absolute change is greater than **atol + rtol × |reference|**. Equality passes. At a zero reference only the absolute allowance contributes. The relative limit is a fraction between 0 and 1. Every named tensor needs its own pair of nonnegative limits. The largest excess is the largest absolute change minus its allowance among failing values.

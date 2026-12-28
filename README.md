@@ -1,6 +1,6 @@
 # Eshkol experiment suite
 
-[**Check model gradients**](https://fieldbook.eshkol.ai/tools/gradients) · [**Export your own tensors**](TENSORS.md#check-your-own-model) · [**Compare Eshkol with PyTorch**](TENSORS.md#reproduce-the-calibration-example)
+[**Check model gradients**](https://fieldbook.eshkol.ai/tools/gradients) · [**Run in GitHub Actions**](TENSORS.md#check-every-change-in-github-actions) · [**Export your own tensors**](TENSORS.md#check-your-own-model) · [**Compare Eshkol with PyTorch**](TENSORS.md#reproduce-the-calibration-example)
 
 [**Write two models**](https://fieldbook.eshkol.ai/tools/workshop) · [**Choose two links**](https://fieldbook.eshkol.ai/tools/stock) · [**Browse lessons**](https://fieldbook.eshkol.ai/tools/library/) · [**Install the SDK**](WORKSHOP.md#run-the-sdk-and-agent) · [**San Francisco trial**](studies/san-francisco-20261228/README.md)
 
