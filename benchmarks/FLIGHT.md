@@ -1,5 +1,7 @@
 # Which forecast missed the mark?
 
+[Open the interactive flight study](https://fieldbook.eshkol.ai/tools/flight/) · [Download the offline study](https://github.com/tsotchke/eshkol-fieldbook/raw/refs/heads/downloads/previews/ecf7b84/Motion-review.zip) · [Review your own data](https://fieldbook.eshkol.ai/tools/history/#compare)
+
 Open the offline Fieldbook build that came with this study. Choose **Compare revisions**, then **Review history** and **Open history**. Load `windows-0000.fieldbook.json`. Switch between Last reading, Constant velocity and Constant acceleration. Each uses the same observations and the same error limit. Then open `windows-0060.fieldbook.json` for the remaining windows.
 
 The reference is zero error. Each row is a one-second window of a flight. The reading is the mean absolute prediction error on that window’s last two samples, in metres, rounded to six decimals. Dates describe the review, not when the flight took place.
@@ -28,3 +30,13 @@ python3 tests/trajectory_review.py build/Fieldbook.html results/studies
 ```
 
 The Eshkol motion kernel fits the first eight samples in each window. A separate least-squares fit checks every window. Each comparison is replayed using the Eshkol comparison engine. The saved histories contain only the inputs, limits and reasons. The companion reports include calculated results.
+
+
+## Rebuild the interactive page
+
+Use the Fieldbook.html from the linked study archive. The publisher verifies its digest before embedding the two input histories. Changing the limit calls the same Eshkol comparison program. The reports are test references and never supply the displayed verdicts.
+
+```sh
+python3 benchmarks/publish_flight.py Fieldbook.html results/studies flight.html
+python3 tests/flight.py flight.html
+```

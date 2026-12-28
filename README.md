@@ -1,10 +1,10 @@
 # Eshkol experiment suite
 
-[Open the four browser tools](https://fieldbook.eshkol.ai/tools/) · [Open the guide for this development branch](SUITE.md) · [Build the models](tools/README.md) · [See the project plan](ROADMAP.md)
+[Open the browser tools](https://fieldbook.eshkol.ai/tools/) · [Try the flight study](https://fieldbook.eshkol.ai/tools/flight/) · [Open the guide for this development branch](SUITE.md) · [Build the models](tools/README.md) · [See the project plan](ROADMAP.md)
 
 The four browser applications share Eshkol code with native programs. **Fieldbook** compares repeated measurements. **Motion** estimates a trajectory. **Linkage** checks targets against a design. **Forecast** lets one author save a question and predictions, and another record what happened. The Python caller and local agent share the native executables.
 
-The four-tool gallery runs the tested 00e53a0 release. This branch adds dated histories, units, replay and repeat sweeps. The original 0.3 page stays available at [fieldbook.eshkol.ai](https://fieldbook.eshkol.ai/). For the additions on this branch, use the [suite build instructions](SUITE.md#build-from-source).
+The four-tool gallery runs the tested 00e53a0 release. This branch adds [dated review histories](https://fieldbook.eshkol.ai/tools/history/#compare), units, replay and repeat sweeps. The original 0.3 page stays available at [fieldbook.eshkol.ai](https://fieldbook.eshkol.ai/). For the additions on this branch, use the [suite build instructions](SUITE.md#build-from-source).
 
 ## Eshkol Fieldbook
 
