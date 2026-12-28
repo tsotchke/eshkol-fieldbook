@@ -1,13 +1,33 @@
 """Package the verified browser pages and native engines without copying build caches."""
 from pathlib import Path
-import argparse,hashlib,json,os,platform,shutil,subprocess,sys,tarfile,tempfile,zipfile
+import argparse,hashlib,json,shutil,subprocess,sys,tarfile,tempfile,zipfile
+from importlib.util import spec_from_file_location, module_from_spec
 
 ROOT=Path(__file__).resolve().parent
 
+def target(field,tools):
+    # Reuse the binary reader that also checks the shipping Fieldbook CLI.
+    spec = spec_from_file_location("fieldbook_package",ROOT/"tests"/"package.py")
+    inspector = module_from_spec(spec)
+    spec.loader.exec_module(inspector)
+    targets = set()
+    for folder, names in ((field, ("fieldbook-engine","fieldbook-compare")),
+                          (tools, ("motion","linkage","forecast"))):
+        for name in names:
+            paths = [folder/"native"/(name+ext) for ext in ("",".exe")]
+            files = [p for p in paths if p.is_file()]
+            if len(files)!=1:
+                raise ValueError(f"Expected one executable for {name}")
+            targets.add(inspector.cpu(files[0]))
+    if len(targets)!=1:
+        raise ValueError(f"Cannot combine targets {sorted(targets)}")
+    return targets.pop()
+
+
 def package(field,tools,dest):
-    system={'win32':'windows','darwin':'macos','linux':'linux'}[sys.platform]
-    arch={'arm64':'arm64','aarch64':'arm64','amd64':'x64','x86_64':'x64'}[platform.machine().lower()]
-    name='Eshkol-'+system+'-'+arch
+    selected=target(field,tools)
+    system=selected.split("-")[0]
+    name="Eshkol-"+selected
     suffix='.exe' if system=='windows' else ''
     dest.mkdir(exist_ok=True,parents=True)
     samples={'examples/'+p.name:p for p in (tools/'examples').iterdir() if p.suffix in ('.csv','.json')}
