@@ -186,6 +186,15 @@ jobs:
           python -m playwright install chromium
           python fieldbook/tests/browser.py build
           python fieldbook/tests/roundtrip.py build
+      - name: Test Workshop editions, SDK, virtual serial and stock design
+        env:
+          ESHKOL_CHROMIUM: '1'
+        run: |
+          python -m pip install pyserial==3.5
+          python fieldbook/tools/build_workshop.py --out workshop --eshkol eshkol
+          python fieldbook/tools/tests/test_acquire.py test-capture
+          python fieldbook/tools/tests/test_stock.py test-stock
+          python fieldbook/tools/tests/workshop.py workshop test-workshop
       - name: Build and check Motion, Linkage and the Python caller
         env:
           ESHKOL_CHROMIUM: '1'

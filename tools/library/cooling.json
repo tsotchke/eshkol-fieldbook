@@ -1,0 +1,39 @@
+{
+  "schema": "eshkol.workshop/1",
+  "title": "Will the cup cool at a constant rate?",
+  "x_unit": "min",
+  "y_unit": "°C",
+  "rows": [
+    [
+      0,
+      90
+    ],
+    [
+      1,
+      83.4
+    ]
+  ],
+  "editions": [
+    {
+      "a": "(- 90 (* 6.6 x))",
+      "b": "(+ 20 (* 70 (exp (* -0.1 x))))",
+      "limit": 0.5,
+      "offers": [
+        [
+          2,
+          1
+        ],
+        [
+          5,
+          2
+        ],
+        [
+          10,
+          6
+        ]
+      ],
+      "reason": "The second model assumes a 20 °C room. Test a later temperature.",
+      "start": 2
+    }
+  ]
+}

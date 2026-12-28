@@ -1,0 +1,35 @@
+{
+  "schema": "eshkol.workshop/1",
+  "title": "Does the sign of the reading matter?",
+  "x_unit": "input",
+  "y_unit": "reading",
+  "rows": [
+    [
+      0,
+      0
+    ],
+    [
+      1,
+      1
+    ]
+  ],
+  "editions": [
+    {
+      "a": "x",
+      "b": "(abs x)",
+      "limit": 0.01,
+      "offers": [
+        [
+          -1,
+          2
+        ],
+        [
+          2,
+          1
+        ]
+      ],
+      "reason": "Try a negative input. Could the meter itself be hiding the sign?",
+      "start": 2
+    }
+  ]
+}

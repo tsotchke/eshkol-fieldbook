@@ -1,0 +1,28 @@
+[build-system]
+requires = ["setuptools>=77", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "eshkol-workshop"
+version = "0.1.0"
+description = "Executable measurement studies, edition comparisons, serial capture and two-link stock selection"
+requires-python = ">=3.10"
+dependencies = []
+
+[project.optional-dependencies]
+serial = ["pyserial>=3.5,<4"]
+
+[project.scripts]
+eshkol-workshop = "eshkol_workshop.workshop:main"
+eshkol-discover = "eshkol_workshop.discovery:main"
+eshkol-acquire = "eshkol_workshop.acquire:main"
+eshkol-stock = "eshkol_workshop.stock:main"
+eshkol-study-agent = "eshkol_workshop.workshop_agent:main"
+
+[tool.setuptools]
+packages = ["eshkol_workshop"]
+package-dir = {eshkol_workshop = "."}
+include-package-data = false
+
+[tool.setuptools.package-data]
+eshkol_workshop = ["src/*.esk", "library/*.json", "Workshop.html", "Stock.html", "LICENSE"]

@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Eshkol Stock</title>
+<!-- @@LICENSE@@ -->
+<style>@@STYLE@@
+.grid{grid-template-columns:minmax(300px,1fr) minmax(0,1.8fr)}
+#map{max-height:390px;background:#eff6f3;border-radius:9px}
+#points{font:15px/1.5 var(--mono)}
+#verdict{font-size:22px;line-height:1.24}
+@media(max-width:760px){.grid{grid-template-columns:minmax(0,1fr)}}
+</style></head>
+<body><main>
+<header><strong>∂ Eshkol Stock</strong><small id="engine" role="status">Starting Eshkol…</small></header>
+<h1>Which two links will reach?</h1>
+<p class="lead">Give the arm a set of targets and a list of available pivot distances. Find the shortest pair that can still reach every point when the two lengths vary independently.</p>
+<nav><button id="open">Open targets CSV</button><input type="file" hidden id="file" accept=".csv,.txt"><button id="example">Workshop example</button><button id="short">Try shorter stock</button></nav>
+<p id="error" class="notice" role="alert" hidden></p>
+<div class="grid">
+<section class="stack">
+<h2>Available parts</h2>
+<label>Pivot distances in mm<input id="lengths" value="60,70,80,90,100,110"></label>
+<small>Use 1–24 increasing lengths between 1 and 10,000 mm. Each size can be used twice.</small>
+<label>Independent error ± mm<input id="bound" value="1" inputmode="decimal"></label>
+<label>Target x,y in mm<textarea id="points" rows="6" spellcheck="false"></textarea></label>
+<button class="go" id="run">Search all pairs</button>
+</section>
+<section class="stack">
+<h2 id="verdict" role="status">Waiting for targets</h2>
+<div id="result" class="stack" hidden>
+<p id="summary" class="notice"></p>
+<svg viewBox="0 0 550 365" id="map" role="img" aria-label="Reachable radial band and target points"></svg>
+<p id="description">The shaded ring shows guaranteed reach under the stated length errors. Orange marks the limiting point.</p>
+<div class="row"><button id="dxf">DXF outlines</button><button id="targets">Targets CSV</button><button id="json">Results JSON</button><button id="source">Eshkol program</button></div>
+<small id="cadNote"></small>
+</div>
+</section>
+</div>
+<details><summary>Assumptions and tie breaking</summary>
+<p>Both joints can rotate freely and be recalibrated. The robust radius runs from the absolute length difference plus twice the error to the sum minus twice the error. Touching a boundary counts as reachable. Among feasible pairs with the same total length, prefer more clearance. When none fit, show the pair with the largest minimum margin.</p>
+<p>The DXF is a nominal drawing with 16 mm wide links and 5 mm holes. Check material, bearings, loads, interference, joint limits and the path between points separately. The search checks radial reach only.</p>
+</details>
+<details><summary>Inspect Eshkol source</summary><pre id="code"></pre></details>
+</main><script>@@VM@@</script><script>
+'use strict';
+@@COMMON@@
+@@LOGIC@@
+</script></body></html>

@@ -1,0 +1,43 @@
+{
+  "schema": "eshkol.workshop/1",
+  "title": "Does a straight line explain the deflection?",
+  "x_unit": "N",
+  "y_unit": "mm",
+  "rows": [
+    [
+      0,
+      0
+    ],
+    [
+      1,
+      2
+    ],
+    [
+      2,
+      4.1
+    ]
+  ],
+  "editions": [
+    {
+      "a": "(* 2 x)",
+      "b": "(+ (* 2 x) (* 0.025 (* x x)))",
+      "limit": 0.1,
+      "offers": [
+        [
+          3,
+          1
+        ],
+        [
+          4,
+          2
+        ],
+        [
+          5,
+          4
+        ]
+      ],
+      "reason": "Look for curvature at a load you can measure.",
+      "start": 3
+    }
+  ]
+}

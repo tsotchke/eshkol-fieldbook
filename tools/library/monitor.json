@@ -1,0 +1,30 @@
+{
+  "schema": "eshkol.workshop/1",
+  "title": "Is the incoming position consistent with constant speed or a quadratic path?",
+  "x_unit": "s",
+  "y_unit": "m",
+  "rows": [],
+  "editions": [
+    {
+      "a": "x",
+      "b": "(* x x)",
+      "limit": 0.1,
+      "offers": [
+        [
+          1.1,
+          1
+        ],
+        [
+          2,
+          1
+        ],
+        [
+          3,
+          5
+        ]
+      ],
+      "reason": "Time is relative to the first sample. Both models predict a zero start.",
+      "start": 0
+    }
+  ]
+}

@@ -1,0 +1,100 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Eshkol Workshop</title>
+<!-- @@LICENSE@@ -->
+<style>@@STYLE@@
+h1{font-size:clamp(30px,4vw,48px)}
+h2{line-height:1.25}select{max-width:100%}
+#titleText{font-size:21px;line-height:1.4;overflow-wrap:anywhere}
+#formulaA,#formulaB{background:#15363e;color:#e3faf3;font:15px/1.5 var(--mono)}
+#revision{white-space:pre-wrap;overflow-wrap:anywhere}
+#plot{background:#f5f8f6;border-radius:9px}
+#logCard{border-top:4px solid var(--sea)}
+#bar{margin:14px 0}
+#choiceRows tr.best{background:var(--pale)}
+#rows tr.breakpoint{border-top:3px solid var(--sea)}
+#addX,#addY{font-variant-numeric:tabular-nums}
+#library{max-width:min(100%,300px)}
+#stream p,#serialActions{margin-top:12px}#stream select{margin-left:10px}#stream small{display:block;margin-top:12px}#modelPanel{border-top:4px solid #44658a}
+#draft{background:#fff6e9;padding:12px;border-radius:8px}
+#editionBody td:first-child{text-align:left;max-width:260px;white-space:normal;overflow-wrap:anywhere}
+#saveArea,#scoreArea{margin-top:16px}
+#scoreArea small{display:block;overflow-wrap:anywhere}
+#intro{max-width:850px}
+.rank{font:13px var(--mono);color:var(--sea)}
+</style></head>
+<body><main>
+<header><strong>∂ Eshkol Workshop</strong><small id="engine" role="status">Starting Eshkol…</small></header>
+<h1>Which measurement would settle it?</h1>
+<p class="lead" id="intro">Write two explanations for the same readings. Choose where to look next, record what happened and see if a revision holds up on later data.</p>
+<nav><select id="library" aria-label="Study library"></select><button id="openExample">Open study</button><button id="new">New study</button><button id="open">Open JSON</button><input id="file" type="file" hidden accept=".json"></nav>
+<p id="error" class="notice" role="alert" hidden></p>
+<section class="stack">
+<div class="bar"><h2 id="titleText"></h2><strong class="rank" id="identity"></strong></div>
+<p id="revision"></p>
+<div id="draft" hidden class="stack">
+<label>Question<input id="question" maxlength="250"></label>
+<div class="pair"><label>Input unit<input id="xUnit" maxlength="24"></label><label>Reading unit<input id="yUnit" maxlength="24"></label></div>
+<label>Starting measurements, one x,y pair per line. Leave empty for a new experiment.<textarea rows="4" id="initialRows"></textarea></label>
+</div>
+</section>
+<div class="grid">
+<section class="stack" id="modelPanel">
+<h2>Models and costs</h2>
+<div class="pair">
+<label>Model A · Eshkol<textarea id="formulaA" rows="3" maxlength="320" spellcheck="false"></textarea></label>
+<label>Model B · Eshkol<textarea id="formulaB" rows="3" maxlength="320" spellcheck="false"></textarea></label>
+</div>
+<small>Use x and plain decimals. Try (* x x) or (+ 2 (* 3 x)). The allowed binary operations are + - * / and unary operations are abs, sqrt, exp, log, sin and cos. Use a keyboard minus sign for subtraction.</small>
+<div class="pair">
+<label>Candidate x and cost<textarea id="options" rows="4" spellcheck="false"></textarea></label>
+<div><label>Allowed error ±<input id="limit" inputmode="decimal"></label>
+<small>Positive costs can represent time, materials or effort. Use 1 for equal costs.</small></div>
+</div>
+<label>What changed and why?<textarea rows="2" id="why" maxlength="240"></textarea></label>
+<div class="row"><button id="apply" class="go">Save new edition</button><button id="revert">Discard edits</button></div>
+<small id="editNote">Changing a model creates an edition. The earlier equations and all readings stay in the study.</small>
+</section>
+<section class="stack" id="logCard">
+<h2>Plan the next reading</h2>
+<label>Budget for this reading<input id="budget" inputmode="decimal" value="10"></label>
+<p class="notice" id="recommend" role="status"></p>
+<div class="scroll" tabindex="0"><table><caption>Candidate predictions</caption><thead><tr><th>x</th><th>Cost</th><th>A</th><th>B</th><th>Score</th></tr></thead><tbody id="choiceRows"></tbody></table></div>
+<small>The score is the gap beyond both error allowances divided by cost. Inputs already measured get a zero score. The budget filters the next suggestion. Save the project before you measure. A local file cannot prove its own date.</small>
+<div class="pair"><label id="inputLabel">Input x<input id="addX" inputmode="decimal"></label><label>Reading y<input id="addY" inputmode="decimal"></label></div>
+<div class="row"><button id="record" class="go">Record reading</button><button id="append">Append CSV</button><input id="csvFile" type="file" accept=".csv,.txt" hidden></div>
+<small>Append x,y or time_s,position_m with a header. The latter requires seconds and metres. Up to 60 measurements in all.</small>
+<p id="nextHint"></p>
+</section>
+</div>
+<details id="stream">
+<summary>Record from a serial instrument</summary>
+<p>Start with the empty monitor study. Use a device that emits one line per reading, with elapsed seconds and metres separated by a comma. The page sends no commands. Opening a port may reset a device. Choose a port only when it is safe to do so.</p>
+<div class="row" id="serialActions"><label>Baud rate<select id="baud"><option>9600</option><option>19200</option><option>38400</option><option>57600</option><option selected>115200</option></select></label><button id="connect">Choose port</button><button id="stop" disabled>Stop</button><button id="saveLive" disabled>Save current data</button></div>
+<small id="portStatus" role="status"></small>
+</details>
+
+<section id="scoreArea" class="stack">
+<h2 id="outcome"></h2>
+<p id="diagnosis"></p>
+<svg id="plot" viewBox="0 0 790 240" role="img" aria-label="Observation and both predictions in the order recorded"></svg>
+<small>Dark dots are observations. Blue and orange dots are predictions A and B at the same input. The vertical line marks the start of the latest edition’s later readings.</small>
+<div class="bar"><h2>Compare editions</h2><select id="edition" aria-label="Inspect an edition"></select></div>
+<p id="counter"></p>
+<div class="scroll" tabindex="0"><table><caption>Mean absolute error on the same later readings</caption><thead><tr><th>Edition and reason</th><th>A error</th><th>B error</th><th>A misses</th><th>B misses</th></tr></thead><tbody id="editionBody"></tbody></table></div>
+<p id="inspected"></p>
+<div class="scroll" tabindex="0"><table><caption id="rowCaption">All readings</caption><thead><tr><th>#</th><th>x</th><th>Measured</th><th>A</th><th>B</th><th>Within limit</th></tr></thead><tbody id="rows"></tbody></table></div>
+</section>
+<section class="stack" id="saveArea">
+<h2>Take the study with you</h2>
+<div class="row"><button id="project" class="go">Save study JSON</button><button id="lesson">Offline lesson</button><button id="program">Selected program .esk</button><button id="report">All results</button><button id="download">Readings CSV</button></div>
+<small>The lesson reruns the equations offline. JSON contains only the study, equations and inputs. Anyone with a copy can read or amend them.</small>
+<details><summary>Inspect the selected Eshkol source</summary><pre id="code"></pre></details>
+</section>
+<footer>Library examples are synthetic. A model can fit earlier observations and still fail a later test. Model agreement alone cannot establish the cause.</footer>
+</main>
+<script id="incoming" type="application/json">null</script>
+<script>@@VM@@</script><script>
+'use strict';
+@@COMMON@@
+@@LOGIC@@
+</script></body></html>
