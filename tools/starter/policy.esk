@@ -1,0 +1,3 @@
+;; Absolute limit in millionths. Relative limit in parts per million.
+(define atol 1)
+(define rtol 0)

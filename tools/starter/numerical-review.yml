@@ -1,0 +1,36 @@
+# Example for a project that keeps the unpacked kit in checks/ and its data in runs/.
+# Save as .github/workflows/numerical-review.yml in the consuming repository.
+name: Numerical review
+on: [pull_request]
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Restore the pinned Linux x64 engine
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          root=https://raw.githubusercontent.com/tsotchke/eshkol-fieldbook/e51a53f9430598ba0472e90f11de7f700117f552
+          curl -fsSL --retry 4 --retry-all-errors --max-time 120 -o suite.tgz "$root/previews/7b0106a/Eshkol-linux-x64.tar.gz"
+          echo 'f53095e85f4db5a5a480d9e859b29146be5a15c1a1df36b28de33e101bcdd62e  suite.tgz' | sha256sum -c -
+          mkdir suite
+          tar -xzf suite.tgz -C suite
+      - name: Compare both runs
+        run: |
+          python3 checks/review_change.py runs/baseline.csv runs/candidate.csv \
+            --native "$RUNNER_TEMP/suite" --x x --y loss --y gradient_0 \
+            --rule checks/policy.esk --out "$RUNNER_TEMP/comparison"
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: numerical-review
+          path: ${{ runner.temp }}/comparison
+          if-no-files-found: warn
+          retention-days: 7

@@ -2,6 +2,8 @@
 
 [Open the browser tools](https://fieldbook.eshkol.ai/tools/) · [Download all four offline](https://github.com/tsotchke/eshkol-fieldbook/raw/refs/heads/downloads/previews/instrument-log-1/Eshkol-offline.zip) · [Verify the browser ZIP](https://github.com/tsotchke/eshkol-fieldbook/blob/downloads/previews/instrument-log-1/SHA256SUMS) · [Download the water level study](https://github.com/tsotchke/eshkol-fieldbook/raw/refs/heads/downloads/previews/7b0106a/Battery-study.zip)
 
+[Review and Coast](LAB.md) have their own [offline kit](https://github.com/tsotchke/eshkol-fieldbook/raw/refs/heads/downloads/previews/review-coast-1/Review-Coast.zip). It includes the editable comparison policy, sample neural network tables, a pull request workflow and the coasting model source.
+
 ## Native previews
 
 The browser update uses the same plan and CSV files as the 7b0106a native previews.

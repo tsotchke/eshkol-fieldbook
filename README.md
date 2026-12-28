@@ -1,8 +1,10 @@
 # Eshkol experiment suite
 
+[**Review a numerical change**](https://fieldbook.eshkol.ai/tools/review) · [**Fit a coasting rate**](https://fieldbook.eshkol.ai/tools/coast) · [**Run the checks in CI**](LAB.md#run-the-check-in-a-pull-request)
+
 [Open the browser tools](https://fieldbook.eshkol.ai/tools/) · [Try the flight study](https://fieldbook.eshkol.ai/tools/flight/) · [Open the guide for this development branch](SUITE.md) · [Build the models](tools/README.md) · [See the project plan](ROADMAP.md)
 
-The four browser applications share Eshkol code with native programs. **Fieldbook** compares repeated measurements. **Motion** estimates a trajectory. **Linkage** checks targets against a design. **Forecast** lets one author save a question and predictions, and another record what happened. The Python caller and local agent share the native executables.
+The browser applications share Eshkol code with native programs. **Fieldbook** compares repeated measurements. **Motion** estimates a trajectory. **Linkage** checks targets against a design. **Forecast** lets one author save a question and predictions, and another record what happened. The Python caller and local agent share the native executables.
 
 [Import a sensor log](https://fieldbook.eshkol.ai/tools/forecast#instrument) · [Read the import guide](SUITE.md#import-an-instrument-log) · [Replay the New York Harbor forecasts](https://fieldbook.eshkol.ai/tools/battery/) · [Inspect the readings](studies/battery-20261228/README.md) · [Check your own measurements in Linkage](https://fieldbook.eshkol.ai/tools/linkage#observations)
 
