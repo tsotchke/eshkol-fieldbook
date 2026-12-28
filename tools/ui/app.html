@@ -1,0 +1,291 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>@@TITLE@@ · Eshkol</title>
+<!-- @@LICENSE@@ -->
+<style>
+*{box-sizing:border-box}
+:root{--ink:#102e36;--bg:#f4f4ef;--muted:#48636a;--teal:#006e68;--line:#ccd6d4;--red:#ab3d1d}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+main{max-width:1280px;margin:auto;padding:18px 4% 45px}
+header,.bar,footer,.actions{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+header{border-bottom:1px solid var(--line);padding-bottom:12px}
+header b{font-size:21px;letter-spacing:-.04em}
+small,.note,footer,label{color:var(--muted);font-size:14px}
+em{font-style:normal;color:var(--teal)}
+h1,h2,p{margin:0}
+h1{font-size:clamp(33px,5vw,57px);line-height:1.1;letter-spacing:-.055em;margin:22px 0 8px}
+.lead{max-width:760px;color:var(--muted);margin-bottom:23px}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(288px,30%);gap:18px}
+section,aside,details{border:1px solid var(--line);background:#fff;border-radius:12px;min-width:0;padding:18px}
+h2{font-size:20px;letter-spacing:-.02em}
+#chart{width:100%;display:block;touch-action:pan-y}
+#chart[data-drag]{touch-action:none;cursor:crosshair}
+#metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin-top:16px}
+#metrics div{border-top:2px solid var(--line);padding-top:8px}
+#metrics strong{font-size:clamp(17px,2vw,25px);display:block;font-weight:600;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+#state{font-weight:650;color:var(--teal);line-height:1.35;margin-bottom:4px}
+#state.warn,#error{color:var(--red)}
+aside{display:flex;gap:13px;flex-direction:column}
+button,input,textarea{font:inherit;color:inherit;border:1px solid #9bb1af;border-radius:6px;padding:8px 12px;background:#fff;min-width:0;max-width:100%}
+button{font-size:14px;font-weight:600;cursor:pointer}
+button:hover{background:#e5f1ef}
+button.main{background:var(--teal);color:white;border-color:var(--teal)}
+button:disabled{opacity:.45;cursor:default}
+textarea{font:14px/1.42 ui-monospace,monospace;width:100%;display:block;resize:vertical;margin-top:5px}
+input{display:block;width:100%;font-size:16px;margin-top:5px}
+input[type=range]{accent-color:var(--teal);padding:0}
+#params{display:flex;gap:8px}#params label{flex:1;min-width:0}
+.actions{justify-content:flex-start;margin-top:15px}
+#inspect{margin:13px 0;font-variant-numeric:tabular-nums}
+#readout{color:var(--teal);font-size:15px}
+details,footer{margin-top:14px}
+summary{font-weight:600;cursor:pointer}
+pre{max-height:300px;overflow:auto}
+#table{overflow:auto}table{width:100%;border-collapse:collapse;font-size:14px}
+td,th{text-align:right;padding:7px;border-bottom:1px solid var(--line);white-space:nowrap}
+[hidden]{display:none!important}
+@media(max-width:815px){.grid{grid-template-columns:1fr}main{padding:12px}section,aside,details{padding:13px}#metrics small{font-size:12px}#metrics strong{font-size:17px}}
+</style>
+<main>
+<header><b>∂ Eshkol <em>@@TITLE@@</em></b><small id="engine" role="status">Starting Eshkol…</small></header>
+<h1 id="title"></h1><p class="lead" id="intro"></p>
+<div class="grid">
+<section>
+  <div id="state" role="status"></div><p class="note" id="explain"></p>
+  <div id="metrics"></div>
+  <svg id="chart" viewBox="0 0 640 360" role="img"></svg>
+  <p class="note" id="key"></p>
+  <label id="inspect">Inspect row<input type="range" id="slider" min="1" max="1" value="1"></label>
+  <p id="readout"></p>
+</section>
+<aside>
+  <div class="bar"><h2>Input</h2><button id="open">Open CSV</button></div>
+  <input id="file" type="file" accept=".csv,.txt" hidden>
+  <label><span id="format"></span><textarea spellcheck="false" id="data" rows="8"></textarea></label>
+  <div id="params"></div>
+  <div class="bar"><button id="run" class="main" disabled>Calculate</button><button id="reset">Reset</button></div>
+  <p role="alert" id="error" hidden></p>
+  <p class="note" id="constraints"></p>
+</aside>
+</div>
+<div class="actions" id="actions">
+  <button id="csv" disabled>Results CSV</button><button id="json" disabled>Result JSON</button>
+  <button id="source" disabled>Eshkol source</button><button id="cad" disabled>Link profiles · DXF</button>
+</div>
+<p class="note" id="design"></p>
+<details><summary>Inspect every point</summary><div id="table"></div></details>
+<details><summary>See the calculation in Eshkol</summary><pre id="code"></pre></details>
+<footer><span>Local calculation · No uploads</span><span id="credit"></span></footer>
+</main>
+<script>@@VM@@</script>
+<script>
+'use strict';
+const spec=@@SPEC@@;
+const motion=spec.name==='motion';
+const el=id=>document.getElementById(id);
+const header=motion?'time_s,position_m':'x_mm,y_mm';
+const columns=motion?['time_s','position_m','constant_speed_m','accelerated_m','residual_m','partition']:['x_mm','y_mm','radius_mm','nominal_margin_mm','worst_margin_mm','elbow_x_mm','elbow_y_mm'];
+const settings=motion?[['Held out at end',2]]:[['A · mm',100],['B · mm',70],['± mm',1]];
+const text=(id,s)=>el(id).textContent=s;
+const fmt=n=>Number(n.toPrecision(6)).toString();
+const tidy=n=>n.toFixed(6).replace(/0+$/,'').replace(/\.$/,'');
+let vm,stdout=[],stderr=[],result=null,program='',input=[],scale,drag=null,pending=0,fixture=true;
+text('title',motion?'Fit a motion trace':'Check a two-link arm');
+text('intro',motion?'Use the first readings to fit two models. Compare their predictions with the final readings, which neither model saw during fitting.':'Enter a path in millimetres. Drag a target or change the link lengths to see where the arm loses reach.');
+text('format',motion?'Time in seconds, position in metres':'Target x, y in millimetres');
+text('constraints',motion?'5–60 points in increasing time order. Leave at least four for the fit. The two models assume constant velocity or constant acceleration along one axis.':'1–60 targets. Each link has its own length error within the stated ± bound. Assumes free pivots and recalibration. Only the entered points are checked.');
+text('design',motion?'':'DXF contains flat outlines 16 mm wide with 5 mm pivot holes, at nominal dimensions. Check clearances, loads and joint limits separately.');
+text('key',motion?'Teal curve · acceleration. Dashed line · constant velocity. Orange points were held out.':'Green band · reachable for all allowed lengths. Orange · tolerance risk. Red · outside nominal reach. Click a point to inspect it.');
+el('cad').hidden=motion;
+if(!motion)el('chart').dataset.drag='yes';
+el('chart').setAttribute('aria-label',motion?'Observed and predicted positions against time':'Arm reach and target points');
+spec.fields.forEach((k,i)=>{
+  const label=document.createElement('label'),control=document.createElement('input');
+  label.textContent=settings[i][0];control.id=k;control.inputMode='decimal';
+  label.append(control);el('params').append(label)
+});
+function number(s){
+  const t=s.trim();
+  if(!/^[+-]?(?:[0-9]{1,6}(?:\.[0-9]{1,6})?|\.[0-9]{1,6})$/.test(t))throw Error('Use decimal numbers with up to six digits on each side of the point.');
+  return Number(t)
+}
+function parse(){
+  const lines=el('data').value.trim().split(/\r?\n/);
+  if(lines[0].split(',').map(s=>s.trim()).join(',')===header)lines.shift();
+  if(lines.length<(motion?5:1)||lines.length>60)throw Error(motion?'Use 5–60 rows.':'Use 1–60 rows.');
+  const rows=lines.map((line,i)=>{
+    const row=line.split(',');
+    if(row.length!==2)throw Error('Expected two columns in data row '+(i+1)+'.');
+    return row.map(number)
+  });
+  const p=spec.fields.map(k=>number(el(k).value));
+  if(motion){
+    if(!Number.isInteger(p[0])||p[0]<1||p[0]>rows.length-4)throw Error('Hold out at least one reading and leave four for fitting.');
+    if(rows.some((r,i)=>i&&r[0]<=rows[i-1][0]))throw Error('Times must be strictly increasing.')
+  }else if(p[0]<1||p[1]<1||p[0]>10000||p[1]>10000||p[2]<0||p[2]>=Math.min(p[0],p[1]))
+    throw Error('Lengths must be 1–10,000 mm. The tolerance must be nonnegative and smaller than both links.');
+  input=rows;
+  return [...spec.fields.map((k,i)=>'(define '+k+' '+tidy(p[i])+')'),
+    ...['xs','ys'].map((k,i)=>'(define '+k+' (vector '+rows.map(r=>tidy(r[i])).join(' ')+'))'),spec.source].join('\n')
+}
+function clear(message=''){
+  result=null;program='';text('state',message?'Check the input':'Run the calculation');text('error',message);el('error').hidden=!message;
+  for(const id of ['chart','readout','metrics','table','code','explain'])text(id,'');
+  for(const btn of el('actions').children)btn.disabled=true;
+  el('slider').disabled=true;text('credit',fixture?'Synthetic starting data':'Custom inputs')
+}
+function run(){
+  clear();
+  try{
+    if(!vm)throw Error('Wait for Eshkol to load.');
+    const src=parse();
+    vm.ccall('repl_reset',null,[],[]);stdout=[];stderr=[];
+    vm.ccall('repl_eval',null,['string'],[src]);
+    const str=a=>new TextDecoder().decode(Uint8Array.from(a));
+    if(stderr.length)throw Error(str(stderr).slice(0,160));
+    const d=JSON.parse(str(stdout).trim().split(/\r?\n/)[0]);
+    if(d.status!=='ok'||d.schema!=='eshkol.'+spec.name+'/1'||d.rows.length!==input.length||
+       d.rows.some(row=>row.some(x=>x!==null&&!Number.isFinite(x))))throw Error('Unable to fit this input. Check the spacing and range.');
+    result=d;program=src;text('code',src);show(d)
+  }catch(e){clear(e.message)}
+}
+function show(d){
+  const n=d.rows.length;
+  let entries;
+  if(motion){
+    const gap=d.linear_mae_m-d.accelerated_mae_m;
+    const tie=Math.abs(gap)<=1e-10*Math.max(1,d.linear_mae_m,d.accelerated_mae_m);
+    text('state',tie?'The prediction errors are effectively equal':(gap>0?'Acceleration':'Constant velocity')+' has lower error on the withheld readings');
+    text('explain',d.train+' fitted · '+d.holdout+' held out. Initial velocity '+fmt(d.v0_m_s)+' m/s at '+fmt(d.t0_s)+' s. Errors below are mean absolute errors.');
+    entries=[['Acceleration',fmt(d.a_m_s2)+' m/s²'],['Velocity fit error',fmt(d.linear_mae_m)+' m'],['Acceleration fit error',fmt(d.accelerated_mae_m)+' m']]
+  }else{
+    text('state',d.misses?d.misses+' of '+n+' outside nominal reach':d.at_risk?'Nominal reach passes. Check the tolerance.':'All targets within the specified reach band');
+    el('state').classList.toggle('warn',Boolean(d.at_risk));
+    text('explain',d.inner_mm>d.outer_mm?'No common radius covers every allowed pair of lengths.':'Reach at all allowed lengths spans '+fmt(d.inner_mm)+'–'+fmt(d.outer_mm)+' mm. Negative margins indicate a miss.');
+    entries=[['Nominal misses',d.misses+' / '+n],['At risk, incl. misses',d.at_risk+' / '+n],['Worst margin',fmt(d.rows[d.worst][4])+' mm']]
+  }
+  el('metrics').innerHTML=entries.map(([k,v])=>'<div><small>'+k+'</small><strong>'+v+'</strong></div>').join('');
+  el('slider').max=n;el('slider').value=motion?d.train+1:d.worst+1;el('slider').disabled=false;
+  el('table').innerHTML='<table><tr>'+columns.map(h=>'<th>'+h+'</th>').join('')+'</tr>'+rowsForExport().map(row=>'<tr>'+row.map(x=>'<td>'+(x==null?'—':typeof x==='string'?x:fmt(x))+'</td>').join('')+'</tr>').join('')+'</table>';
+  for(const btn of el('actions').children)btn.disabled=false;
+  el('cad').disabled=!motion&&Math.min(d.a_mm,d.b_mm)<=5;
+  draw()
+}
+function rowsForExport(){return result.rows.map((r,i)=>motion?[...r,i<result.train?'fit':'held out']:r)}
+function draw(){
+  if(!result)return;
+  const d=result,rows=d.rows,index=Number(el('slider').value)-1,row=rows[index];
+  const teal='#00796f',ink='#183e50',light='#d4e0de',orange='#cc4a21';
+  let svg='';
+  const plot=(pts,c,w=2,dashed=false)=>svg+='<polyline fill="none" stroke="'+c+'" stroke-width="'+w+'" '+(dashed?'stroke-dasharray="7 5"':'')+' points="'+pts.map(p=>p.join(',')).join(' ')+'"/>';
+  const circle=(x,y,r,c,s='none',w=1)=>svg+='<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+c+'" stroke="'+s+'" stroke-width="'+w+'"/>';
+  const label=(x,y,s,anchor='middle')=>svg+='<text x="'+x+'" y="'+y+'" text-anchor="'+anchor+'" font-size="15" fill="#415d63">'+s+'</text>';
+  if(motion){
+    const values=rows.flatMap(r=>r.slice(1,4)),vmin=Math.min(...values),vmax=Math.max(...values);
+    const pad=Math.max((vmax-vmin)*0.08,1e-7),lo=vmin-pad,hi=vmax+pad;
+    const x=t=>92+513*(t-rows[0][0])/(rows[rows.length-1][0]-rows[0][0]),y=v=>300-266*(v-lo)/(hi-lo);
+    const axis=v=>Number(v.toPrecision(4)).toString();
+    const split=(x(rows[d.train-1][0])+x(rows[d.train][0]))/2;
+    svg+='<rect x="'+split+'" y="30" width="'+(610-split)+'" height="270" fill="#fff3e6"/>';
+    label(14,21,'m','start');label(624,328,'s');
+    for(let i=0;i<=4;i++){
+      const v=lo+(hi-lo)*i/4, t=rows[0][0]+(rows[rows.length-1][0]-rows[0][0])*i/4;
+      plot([[92,y(v)],[605,y(v)]],light,1);label(84,y(v)+5,axis(v),'end');label(x(t),324,axis(t))
+    }
+    plot(rows.map(r=>[x(r[0]),y(r[2])]),ink,2,true);
+    plot(rows.map(r=>[x(r[0]),y(r[3])]),teal,3);
+    rows.forEach((r,i)=>circle(x(r[0]),y(r[1]),i===index?7:4.5,i<d.train?ink:orange,'white',1.5));
+    plot([[x(row[0]),y(row[1])],[x(row[0]),y(row[3])]],orange,2);
+    text('readout',(index<d.train?'Fit':'Held out')+' · '+fmt(row[0])+' s · observed '+fmt(row[1])+' m · predicted '+fmt(row[3])+' m · residual '+fmt(row[4])+' m')
+  }else{
+    const total=d.a_mm+d.b_mm;
+    scale=drag?drag.scale:150/Math.max(total,...rows.map(r=>r[2]));
+    const X=t=>320+t*scale,Y=v=>180-v*scale;
+    circle(320,180,total*scale,'#fff1df');
+    if(d.inner_mm<=d.outer_mm){
+      circle(320,180,d.outer_mm*scale,'#cfeee5');
+      circle(320,180,d.inner_mm*scale,'#fff1df')
+    }
+    circle(320,180,Math.abs(d.a_mm-d.b_mm)*scale,'white');
+    for(const v of [total,Math.abs(d.a_mm-d.b_mm)])circle(320,180,v*scale,'none','#93aaa9');
+    plot([[5,180],[635,180]],light,1);plot([[320,15],[320,345]],light,1);
+    label(628,170,'x'); label(338,19,'y');label(7,344,fmt(total)+' mm nominal reach','start');
+    plot(rows.map(r=>[X(r[0]),Y(r[1])]),'#81928f',1.5,true);
+    if(row[5]!==null){
+      plot([[320,180],[X(row[5]),Y(row[6])],[X(row[0]),Y(row[1])]],ink,9);
+      circle(X(row[5]),Y(row[6]),7,'white',ink,3)
+    }
+    circle(320,180,7,'white',ink,3);
+    rows.forEach((r,i)=>circle(X(r[0]),Y(r[1]),i===index?8:6,r[3]<0?orange:r[4]<0?'#a86200':teal,i===index?ink:'white',2));
+    text('readout','Target '+(index+1)+' · ('+fmt(row[0])+', '+fmt(row[1])+') mm · margin with tolerance '+fmt(row[4])+' mm'+(row[5]===null?' · unreachable':' · elbow ('+fmt(row[5])+', '+fmt(row[6])+') mm'))
+  }
+  el('chart').innerHTML=svg
+}
+function cursor(e){
+  return new DOMPoint(e.clientX,e.clientY).matrixTransform(el('chart').getScreenCTM().inverse())
+}
+el('chart').onpointerdown=e=>{
+  if(motion||!result)return;
+  const p=cursor(e),dist=result.rows.map(r=>Math.hypot(320+scale*r[0]-p.x,180-scale*r[1]-p.y));
+  if(Math.min(...dist)>20)return;
+  const i=dist.indexOf(Math.min(...dist));
+  drag={i,scale};el('slider').value=i+1;el('chart').setPointerCapture(e.pointerId);draw()
+};
+el('chart').onpointermove=e=>{
+  if(!drag||!result)return;
+  const p=cursor(e),i=drag.i;
+  const newpt=[(p.x-320)/drag.scale,(180-p.y)/drag.scale].map(v=>Math.round(v*100)/100);
+  if(newpt.some(v=>Math.abs(v)>=1000000))return;
+  input[i]=newpt;fixture=false;
+  el('data').value=header+'\n'+input.map(p=>p.map(tidy).join(',')).join('\n');
+  run();if(result){el('slider').value=i+1;draw()}
+};
+el('chart').onlostpointercapture=()=>{drag=null;draw()};
+function save(name,content,type='text/plain'){
+  const a=document.createElement('a'),href=URL.createObjectURL(new Blob([content],{type}));
+  a.href=href;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(href),60000)
+}
+function profiles(a,b){
+  // Separate open profiles in millimetres. The two semicircles close each outline.
+  const lines=[0,'SECTION',2,'HEADER',9,'$INSUNITS',70,4,0,'ENDSEC',0,'SECTION',2,'ENTITIES'];
+  for(const [n,y,L] of [['A',0,a],['B',26,b]]){
+    const entity=(kind,x,h,...pairs)=>lines.push(0,kind,8,n,10,x,20,h,30,0,...pairs);
+    for(const edge of [-8,8])entity('LINE',0,y+edge,11,L,21,y+edge,31,0);
+    entity('ARC',0,y,40,8,50,90,51,270);entity('ARC',L,y,40,8,50,270,51,90);
+    for(const pivot of [0,L])entity('CIRCLE',pivot,y,40,2.5)
+  }
+  return lines.concat([0,'ENDSEC',0,'EOF','']).join('\r\n')
+}
+el('source').onclick=()=>save(spec.name+'.esk',program);
+el('json').onclick=()=>save(spec.name+'.json',JSON.stringify(result,null,2)+'\n','application/json');
+el('csv').onclick=()=>save(spec.name+'-results.csv',[columns,...rowsForExport()].map(r=>r.join(',')).join('\n')+'\n','text/csv');
+el('cad').onclick=()=>save('link-profiles.dxf',profiles(result.a_mm,result.b_mm),'application/dxf');
+el('slider').oninput=draw;
+function reset(){
+  pending++;fixture=true;el('data').value=spec.example.trim();
+  spec.fields.forEach((k,i)=>el(k).value=settings[i][1]);run()
+}
+el('reset').onclick=reset;el('run').onclick=run;
+el('open').onclick=()=>el('file').click();
+el('file').onchange=async e=>{
+  const file=e.target.files[0];if(!file)return;
+  const ticket=++pending;e.target.value='';fixture=false;clear();
+  try{
+    if(file.size>16384)throw Error('Use a CSV no larger than 16 KiB.');
+    const data=await file.text();if(ticket!==pending)return;
+    el('data').value=data.trim();run()
+  }catch(e){if(ticket===pending)clear(e.message)}
+};
+for(const k of ['data',...spec.fields])el(k).oninput=()=>{pending++;fixture=false;clear()};
+function raw(s){return Uint8Array.from(atob(s),c=>c.charCodeAt(0))}
+async function start(){
+  try{
+    for(const id of ['data','open','reset',...spec.fields])el(id).disabled=true;
+    vm=await EshkolVM({wasmBinary:raw('@@WASM@@'),eshkolModulePackBytes:raw('@@MODULES@@'),stdout:b=>stdout.push(b),stderr:b=>stderr.push(b)});
+    vm.ccall('repl_init',null,[],[]);
+    for(const id of ['data','open','reset','run',...spec.fields])el(id).disabled=false;
+    text('engine','Eshkol WebAssembly · offline');reset()
+  }catch(e){text('engine','Could not start Eshkol');clear(e.message)}
+}
+start()
+</script></html>

@@ -1,0 +1,15 @@
+;; Native executable input: one number per line, followed by x,y pairs.
+(define (take-number)
+  (let ((s (read-line))) (if (string? s) (string->number s) #f)))
+(define n (take-number))
+(unless (and (integer? n) (<= 1 n) (<= n 60))
+  (display "{\"schema\":\"eshkol.@NAME@/1\",\"status\":\"invalid\"}") (newline) (exit 2))
+@PARAMETERS@
+(define xs (make-vector n 0.0))
+(define ys (make-vector n 0.0))
+(define (read-pairs i)
+  (when (< i n)
+    (vector-set! xs i (take-number))
+    (vector-set! ys i (take-number))
+    (read-pairs (+ i 1))))
+(read-pairs 0)

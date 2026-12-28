@@ -1,0 +1,59 @@
+"""Build either or both native applications and the offline WebAssembly pages."""
+import argparse, base64, json, os, shutil, subprocess
+from pathlib import Path
+ROOT=Path(__file__).resolve().parent
+VM_REVISION='44441fc123d1ad4249f29c615405ec7862439f01'
+PARAMS={'motion':['holdout'],'linkage':['la','lb','err']}
+
+def read(path):
+    return (ROOT/path).read_text(encoding='utf8')
+
+def build_native(out,compiler):
+    dest=out/'native'
+    dest.mkdir(exist_ok=True)
+    shutil.copy2(ROOT/'runner.py',dest)
+    for model,fields in PARAMS.items():
+        prelude=read('src/native.in').replace('@NAME@',model).replace(
+            '@PARAMETERS@','\n'.join(f'(define {key} (take-number))' for key in fields))
+        source=out/(model+'.esk')
+        source.write_text(prelude+'\n'+read(f'src/{model}.esk'),encoding='utf8')
+        path=dest/(model+('.exe' if os.name=='nt' else ''))
+        subprocess.run([compiler,'-o',str(path),str(source)],cwd=out,check=True,
+                       env=dict(os.environ,ESHKOL_TARGET_CPU='generic',ESHKOL_TARGET_FEATURES=''))
+        print('Built',path,flush=True)
+
+def build_web(out,eshkol):
+    def asset(name):
+        return subprocess.check_output(['git','-C',str(eshkol),'show',
+                                         VM_REVISION+':site/static/eshkol-vm'+name])
+    base=read('ui/app.html')
+    for key,data in [('VM',asset('.js').decode().replace('</script','<\\/script')),
+                     ('WASM',base64.b64encode(asset('.wasm')).decode()),
+                     ('MODULES',base64.b64encode(asset('-modules.js')).decode()),
+                     ('LICENSE',read('../LICENSE').replace('-->','-- >'))]:
+        base=base.replace('@@'+key+'@@',data)
+    for model,fields in PARAMS.items():
+        spec=dict(name=model, fields=fields, source=read('src/'+model+'.esk'),
+                  example=read('examples/'+model+'.csv'))
+        result=base.replace('@@SPEC@@',json.dumps(spec).replace('<','\\u003c'))
+        result=result.replace('@@TITLE@@',model.title())
+        (out/(model+'.html')).write_text(result,encoding='utf-8',newline='\n')
+        print('Built',model+'.html',flush=True)
+
+def main():
+    p=argparse.ArgumentParser()
+    p.add_argument('--out',type=Path,required=True)
+    p.add_argument('--eshkol',type=Path,default=ROOT.parent.parent/'eshkol')
+    p.add_argument('--compiler',default='eshkol-run')
+    g=p.add_mutually_exclusive_group()
+    g.add_argument('--web-only',action='store_true')
+    g.add_argument('--native-only',action='store_true')
+    args=p.parse_args()
+    out=args.out.resolve()
+    if out==ROOT: p.error('Choose a separate output directory')
+    out.mkdir(exist_ok=True,parents=True)
+    shutil.copy2(ROOT.parent/'LICENSE',out)
+    shutil.copytree(ROOT/'examples',out/'examples',dirs_exist_ok=True)
+    if not args.web_only:build_native(out,args.compiler)
+    if not args.native_only:build_web(out,args.eshkol.resolve())
+if __name__=='__main__':main()

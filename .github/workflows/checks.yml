@@ -181,6 +181,16 @@ jobs:
           python -m playwright install chromium
           python fieldbook/tests/browser.py build
           python fieldbook/tests/roundtrip.py build
+      - name: Build and check Motion, Linkage and the Python caller
+        env:
+          ESHKOL_CHROMIUM: '1'
+        run: |
+          python fieldbook/tools/build.py --out tools-build --eshkol eshkol
+          python fieldbook/tools/tests/test_runner.py
+          python fieldbook/tools/tests/native.py tools-build
+          python fieldbook/tools/tests/browser.py tools-build tools-build/ui-tests
+          python fieldbook/tools/tests/exports.py tools-build tools-build/ui-tests
+          python fieldbook/tools/tests/downloads.py tools-build tools-build/downloads
       - name: Replay exported checks through the installed compiler
         run: python fieldbook/tests/acceptance.py --out build --phase exports
       - name: Check architecture and replay the restored packages
