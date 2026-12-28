@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Eshkol Coast</title>
+<!-- @@LICENSE@@ -->
+<style>@@STYLE@@
+.grid{grid-template-columns:minmax(270px,1fr) minmax(0,2.1fr)}
+#samples{font:14px/1.55 var(--mono)}
+#chart{background:#f5f8f6;border-radius:8px}
+#numbers{display:flex;flex-wrap:wrap;gap:14px}
+#numbers div{flex:1 1 120px;background:#f2f7f5;border-radius:8px;padding:11px}
+#numbers strong{display:block;overflow-wrap:anywhere;font-size:clamp(18px,2vw,24px)}
+#findings small{font-weight:550}#field{max-width:85px}
+#points tr.hold{background:#fff1db}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:14px}
+.legend span{border-left:4px solid;padding-left:7px}
+@media(max-width:760px){.grid{grid-template-columns:minmax(0,1fr)}#samples{height:152px}}
+</style></head><body>
+<main><header><strong>∂ Eshkol Coast</strong><small id="engine" role="status">Starting Eshkol…</small></header>
+<h1>How fast is it slowing down?</h1>
+<p class="lead">Compare a straight line with a model whose velocity decays exponentially. Set aside the last readings and see which fit predicts them more closely.</p>
+<nav><button id="coast">Coasting cart</button><button id="line">Constant speed</button><button id="push">Unexpected push</button><button id="load" class="go">Open trace CSV</button><input hidden id="file" type="file" accept=".csv,.txt"></nav>
+<div id="error" class="notice" hidden role="alert"></div>
+<div class="grid">
+<section class="stack">
+<h2>Measurements</h2>
+<p id="note">Synthetic cart moving along a straight track.</p>
+<label>Time (s), position (m)<textarea id="samples" rows="11" spellcheck="false"></textarea></label>
+<small>Use 5–60 rows in increasing time order. You can also open a full trace CSV from Forecast.</small>
+<label>Readings to hold out<input type="number" id="field" value="3" min="1" max="56"></label>
+<button class="go" id="run">Fit and predict</button>
+</section>
+<section class="stack" id="findings">
+<h2 id="call" role="status">Waiting for data</h2>
+<div id="result" hidden class="stack">
+<div class="metric" id="numbers">
+<div><small>Decay rate (1/s)</small><strong id="rate"></strong></div>
+<div><small>Line error (m)</small><strong id="straight"></strong></div>
+<div><small>Selected fit error (m)</small><strong id="curve"></strong></div>
+</div>
+<div class="legend"><span style="border-color:#344864">Measured</span><span style="border-color:#a84016">Line</span><span style="border-color:#006860">Selected fit</span></div>
+<svg id="chart" viewBox="0 0 640 300" role="img" aria-label="Positions over time. Shading marks the held-out readings."></svg>
+<p id="caption"></p><p id="verdict" class="notice"></p>
+<div class="row"><button id="export">Eshkol program</button><button id="json">Results JSON</button><button id="trace">Trace CSV</button></div>
+</div></section></div>
+<details id="tables" hidden><summary>Check the fit and every prediction</summary>
+<div class="pair">
+<div class="scroll"><table><caption>Mean absolute error on the training rows</caption><thead><tr><th>Rate (1/s)</th><th>Error (m)</th></tr></thead><tbody id="rates"></tbody></table></div>
+<div class="scroll"><table><caption>Positions in metres. Shaded rows were held out.</caption><thead><tr><th>Time (s)</th><th>Measured</th><th>Line</th><th>Selected</th></tr></thead><tbody id="points"></tbody></table></div></div></details>
+<details><summary>What does the rate mean?</summary>
+<p>The model assumes motion along one axis, with resistance proportional to velocity and no driving force. A positive rate k gives position b + c(1 − exp(−k t)), with t measured from the first reading. Eshkol fits b and c by least squares for each of seven rates scaled to the training duration. It ranks the fits by mean absolute error on the training rows and uses a straight line when the improvement is negligible.</p>
+<p>A rate at the edge of the grid needs a wider search. A good fit alone cannot identify the physical cause. The error comparison uses the held-out readings only. An unexpected push violates the assumptions.</p>
+</details>
+<details><summary>Inspect the executable Eshkol source</summary><pre id="code"></pre></details>
+</main>
+<script>@@VM@@</script><script>
+'use strict';
+@@COMMON@@
+@@LOGIC@@
+</script></body></html>

@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Eshkol Review</title>
+<!-- @@LICENSE@@ -->
+<style>@@STYLE@@
+#channels button{font-family:var(--mono);font-weight:550;overflow-wrap:anywhere}
+#channels [aria-pressed=true]{color:white;background:var(--ink);border-color:var(--ink)}
+#channels small{font:12px system-ui;color:inherit;margin-left:7px}
+#policy{background:#123238;color:#d4f7e9;border:0;padding:16px;line-height:1.6}
+#verdict{margin-top:14px}#verdict h2{font-size:24px}#verdict p{color:inherit}
+#caption{min-height:40px}
+#runTitle{overflow-wrap:anywhere}
+#cases{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0}
+#plot{max-height:185px;background:#f8faf9;border-radius:6px}
+#policyState{display:block;overflow-wrap:anywhere}
+</style></head>
+<body><main>
+<header><strong>∂ Eshkol Review</strong><small id="engine" role="status">Starting Eshkol…</small></header>
+<h1>What changed between runs?</h1>
+<p class="lead" id="intro">Compare two tables, inspect the first change outside your limits and keep the check for the next revision.</p>
+<div id="cases"><button id="defect">Try a gradient defect</button><button id="control">Try a precision change</button><button id="own" class="go">Compare your CSVs</button></div>
+<details id="inputs"><summary>Measurements and channels</summary>
+<div class="stack">
+<p>Use two headered CSV files with matching columns. Choose 2–60 distinct coordinates. Repeated readings use the median. If there’s an iteration column, its IDs must match too.</p>
+<div class="pair">
+<div><label for="before">Baseline</label><input type="file" id="beforeFile" accept=".csv,.txt"><textarea aria-label="Baseline CSV" id="before" rows="6" spellcheck="false"></textarea></div>
+<div><label for="after">Candidate</label><input type="file" id="afterFile" accept=".csv,.txt"><textarea aria-label="Candidate CSV" id="after" rows="6" spellcheck="false"></textarea></div>
+</div>
+<div class="pair"><label>Coordinate column<input id="xName" value="x"></label><label>Channels, separated by commas<input id="names" value="loss, output_0, output_1, gradient_0"></label></div>
+<button id="compare" class="go">Compare tables</button>
+<small>One tolerance applies to all selected channels. Use separate reports for different units or limits.</small>
+</div></details>
+<p id="error" role="alert" class="notice" hidden></p>
+<div id="verdict" class="notice" role="status"><h2 id="status">Checking the readings…</h2><p id="detail"></p></div>
+<div class="grid">
+<section class="stack">
+<h2 id="runTitle">Channels</h2>
+<div id="channels" class="row"></div>
+<div id="focus" hidden>
+<p class="metric" id="caption"></p>
+<svg id="plot" role="img" aria-label="Absolute change minus allowance by sample" viewBox="0 0 620 154"></svg>
+<small>Each bar shows the absolute change minus the allowance. Orange bars exceed the limit. Samples are equally spaced in row order.</small>
+<div class="scroll" tabindex="0" aria-label="Comparison table"><table><thead><tr><th id="axis">x</th><th>Before</th><th>After</th><th>Change</th><th>Allowed</th><th>Repeats</th></tr></thead><tbody id="rows"></tbody></table></div>
+</div></section>
+<section class="stack"><h2>Edit the Eshkol rule</h2>
+<p>Change the two integers and rerun all channels. Set <code>atol</code> to 10000 to allow a difference of 0.01 in the gradient example.</p>
+<label>policy.esk<textarea spellcheck="false" id="policy" rows="3">(define atol 1)
+(define rtol 0)</textarea></label>
+<small id="policyState"></small>
+<div class="row"><button class="go" id="run">Run rule</button><button id="reset">Restore rule</button></div>
+<small>Absolute allowance uses millionths of the reading unit. Relative allowance uses parts per million of the absolute baseline. Equality passes.</small>
+<hr><h3>Keep the result</h3>
+<div class="row" id="actions"><button id="snapshot">Offline report</button><button id="rule">Save rule</button><button id="source">Selected check .esk</button><button id="json">Results JSON</button></div>
+<small>The report keeps each channel’s medians and counts. The selected check is a runnable Eshkol snapshot. For another run, apply the saved rule to the new measurements.</small>
+</section></div>
+<details><summary>Read the selected Eshkol program</summary><pre id="code"></pre></details>
+<footer>All calculations run on your machine. Review files include the values you compared. The examples use a small CPU neural network and a deliberately changed input gradient.</footer>
+</main>
+<script id="review-data" type="application/json">null</script>
+<script>@@VM@@</script>
+<script>
+'use strict';
+@@COMMON@@
+@@LOGIC@@
+</script></body></html>

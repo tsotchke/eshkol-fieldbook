@@ -220,6 +220,22 @@ jobs:
           python fieldbook/tools/tests/prospective_browser.py tools-build tools-build/prospective-browser
           python fieldbook/tools/tests/test_instrument.py tools-build/instrument-cases
           python fieldbook/tools/tests/instrument_browser.py tools-build tools-build/instrument-ui
+      - name: Test numerical reviews, paired ML tables and inverse motion
+        env:
+          ESHKOL_CHROMIUM: '1'
+        run: |
+          python fieldbook/tools/build_lab.py --out lab --eshkol eshkol
+          python fieldbook/tools/tests/test_ml_review.py build/native ml-acceptance
+          python fieldbook/tools/tests/test_drag.py drag-acceptance
+          python fieldbook/tools/tests/lab.py lab build/native lab-acceptance
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Coast-engine-${{ matrix.target }}
+          path: |
+            lab/coast
+            lab/coast.exe
+          if-no-files-found: error
+          retention-days: 7
       - name: Prepare redistributable Linux model executables
         if: runner.os == 'Linux'
         shell: bash
