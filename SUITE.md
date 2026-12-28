@@ -1,5 +1,21 @@
 # Eshkol experiments and tools
 
+[Open the browser tools](https://fieldbook.eshkol.ai/tools/) · [Download all four offline](https://github.com/tsotchke/eshkol-fieldbook/raw/refs/heads/downloads/previews/7b0106a/Eshkol-offline.zip) · [Download the water level study](https://github.com/tsotchke/eshkol-fieldbook/raw/refs/heads/downloads/previews/7b0106a/Battery-study.zip)
+
+## Native previews
+
+Choose your operating system and processor. Extract the archive, then follow the [native instructions](#native-use) with Python 3.10 or later. The Mac previews use ad hoc signatures and have no Apple notarization.
+
+| System | x64 | ARM64 |
+| --- | --- | --- |
+| macOS | [Intel Mac](https://github.com/tsotchke/eshkol-fieldbook/raw/refs/heads/downloads/previews/7b0106a/Eshkol-macos-x64.tar.gz) | [Apple silicon](https://github.com/tsotchke/eshkol-fieldbook/raw/refs/heads/downloads/previews/7b0106a/Eshkol-macos-arm64.tar.gz) |
+| Windows | [Intel or AMD](https://github.com/tsotchke/eshkol-fieldbook/raw/refs/heads/downloads/previews/7b0106a/Eshkol-windows-x64.zip) | [Windows on Arm](https://github.com/tsotchke/eshkol-fieldbook/raw/refs/heads/downloads/previews/7b0106a/Eshkol-windows-arm64.zip) |
+| Linux | [Intel or AMD](https://github.com/tsotchke/eshkol-fieldbook/raw/refs/heads/downloads/previews/7b0106a/Eshkol-linux-x64.tar.gz) | [AArch64](https://github.com/tsotchke/eshkol-fieldbook/raw/refs/heads/downloads/previews/7b0106a/Eshkol-linux-arm64.tar.gz) |
+
+[SHA-256 checksums](https://github.com/tsotchke/eshkol-fieldbook/blob/downloads/previews/7b0106a/SHA256SUMS) · [Source for these builds](https://github.com/tsotchke/eshkol-fieldbook/tree/7b0106a491b468d61ba66ff7ec2d904589504d19) · [Platform checks](https://github.com/tsotchke/eshkol-fieldbook/actions/runs/52224863462)
+
+## Offline use
+
 Open **index.html** in the offline package. Keep the four HTML files beside it. You can also take any one of the four pages with you. Each includes the Eshkol WebAssembly VM and its own model source. The examples for Motion, Linkage and Forecast are synthetic.
 
 ## Try a handoff
