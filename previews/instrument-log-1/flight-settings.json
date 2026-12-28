@@ -1,0 +1,12 @@
+{
+  "schema": "eshkol.instrument-map/1",
+  "separator": "comma",
+  "time": "#timestamp",
+  "position": "p_RS_R_x [m]",
+  "time_unit": "ns",
+  "position_unit": "m",
+  "start": 2751,
+  "count": 42,
+  "reserved": 5,
+  "tolerance_m": 0.02
+}
