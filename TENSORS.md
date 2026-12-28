@@ -1,6 +1,6 @@
 # Gradient check
 
-[Open the browser app](https://fieldbook.eshkol.ai/tools/gradients) · [Download the offline kit](https://github.com/tsotchke/eshkol-fieldbook/raw/refs/heads/downloads/previews/gradients-1/Gradient-check.zip) · [Verify the download](https://github.com/tsotchke/eshkol-fieldbook/blob/downloads/previews/gradients-1/SHA256SUMS)
+[Open the browser app](https://fieldbook.eshkol.ai/tools/gradients) · [Native downloads](https://github.com/tsotchke/eshkol-fieldbook/releases/tag/gradient-check-v0.1.0) · [Download the offline kit](https://github.com/tsotchke/eshkol-fieldbook/raw/refs/heads/downloads/previews/gradients-1/Gradient-check.zip) · [Verify the download](https://github.com/tsotchke/eshkol-fieldbook/blob/downloads/previews/gradients-1/SHA256SUMS)
 
 A calibration model gives exactly the same predictions and loss as yesterday. Should the change ship? One term has been disconnected from automatic differentiation. Every input gradient in this example has changed.
 
@@ -41,12 +41,43 @@ Call this once for the trusted run and again for the candidate, using different 
 
 In **Check your runs**, open the reference JSON. Choose **Make an exact-match policy for this reference**, then load that file and the candidate. Edit the allowances per tensor. **Limits JSON** keeps names and tolerances only. **Offline report** contains both runs including case labels and measurements. Share it only with people who may see those values.
 
+### Test the exporter on two channels
+
+To try this before changing your training code, save both Python blocks in one file next to `tensor_export.py`. Run it with PyTorch installed. It writes **base.json** and **disconnected.json** in the current folder and refuses to overwrite either file.
+
+~~~python
+class TwoChannels(torch.nn.Module):
+    def __init__(self, broken):
+        super().__init__()
+        self.broken = broken
+
+    def forward(self, x):
+        z = x[:, 0] + x[:, 1]
+        if self.broken:
+            z = z.detach()
+        return torch.stack((z, x[:, 1] - x[:, 0]), dim=1)
+
+x = torch.tensor([[1., 4.], [2., 3.], [7., -1.]], dtype=torch.float64)
+for key in ["base", "disconnected"]:
+    capture(key + ".json", key, TwoChannels(key != "base"), x,
+            torch.zeros_like(x), ["train-a", "train-b", "train-c"])
+~~~
+
+Compare **base.json** with **disconnected.json** using the exact-match policy above. Both predictions agree for every case, as do the losses. All six entries in **loss_wrt_input** differ. For **train-a**, the prediction stays at [5, 3] while the gradient moves from [2, 8] to [−3, 3]. The sum still contributes to the prediction, but `detach()` cuts its contribution to the derivative.
+
 ## Run locally or in CI
 
-Use Python 3.10 or newer and [Eshkol 1.4.0](https://github.com/tsotchke/eshkol/releases/tag/v1.4.0-connection). From the extracted kit, compile the comparator once. On Windows use **tensor-check.exe** as the compiler output and engine path.
+The native downloads include the compiled Eshkol engine. Choose the [archive for your system and processor](https://github.com/tsotchke/eshkol-fieldbook/releases/tag/gradient-check-v0.1.0) and extract it into a new folder. You’ll need Python 3.10 or newer. On Windows use **python** and **.\tensor-check.exe**.
+
+If you chose the portable kit, install [Eshkol 1.4.0](https://github.com/tsotchke/eshkol/releases/tag/v1.4.0-connection) and compile the engine once. Skip this step with a native download.
 
 ~~~sh
 eshkol-run -o tensor-check tensor-check.esk
+~~~
+
+Run the first comparison from the extracted folder.
+
+~~~sh
 python3 tensor_check.py examples/reference.json examples/detached.json --policy examples/policy.json --engine ./tensor-check --html review.html
 ~~~
 
