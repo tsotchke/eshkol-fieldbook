@@ -29,6 +29,9 @@ def text(s, limit=80):
 
 
 def numeric(n):
+    # Beyond this range, adjacent integer literals may become the same double.
+    require(type(n) is not int or abs(n) <= 9007199254740991,
+            "integer outside the exact range -9007199254740991 to 9007199254740991")
     require(type(n) in (float, int) and (n == 0 or 1e-100 <= abs(n) <= 1e100),
             "expected a finite number, zero or magnitude 1e-100 through 1e100")
     return float(n)
@@ -86,6 +89,12 @@ def validate(doc):
         kinds.add(kind)
     require(len(kinds) == 3, "loss, output and gradient tensors are all required")
     return index
+
+
+def exact_policy(reference):
+    names = validate(reference)
+    return {"schema": "eshkol.tensor-limits/1",
+            "limits": {name: {"atol": 0, "rtol": 0} for name in names}}
 
 
 def align(before, after, policy):
@@ -193,14 +202,17 @@ def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("reference", type=Path)
     p.add_argument("candidate", type=Path)
-    p.add_argument("--policy", required=True, type=Path)
+    limits = p.add_mutually_exclusive_group(required=True)
+    limits.add_argument("--policy", type=Path, help="use the specified per-tensor limits")
+    limits.add_argument("--exact", action="store_true", help="use zero absolute and relative tolerance")
     p.add_argument("--engine", type=Path, help="existing native tensor-check executable")
     p.add_argument("--work", type=Path, help="build directory for automatic compilation")
     p.add_argument("--html", type=Path, help="new offline report file with both runs")
     p.add_argument("--page", type=Path, default=HERE / "Tensor.html")
     args = p.parse_args()
     try:
-        before, after, policy = [decode(f) for f in (args.reference, args.candidate, args.policy)]
+        before, after = decode(args.reference), decode(args.candidate)
+        policy = exact_policy(before) if args.exact else decode(args.policy)
         report = review(before, after, policy, engine=args.engine, work=args.work)
         if args.html:
             write_report(args.html, args.page, before, after, policy, report)

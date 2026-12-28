@@ -37,9 +37,10 @@ def write(name, obj):
 
 def check(left, right, policy, status=0, html=None):
     args = ["--engine", str(EXE)]
+    args += ["--exact"] if policy is None else ["--policy", policy]
     if html:
         args += ["--html", str(html)]
-    raw = command(os.environ.get("ESHKOL_TEST_PYTHON", sys.executable), "-B", KIT / "tensor_check.py", left, right, "--policy", policy,
+    raw = command(os.environ.get("ESHKOL_TEST_PYTHON", sys.executable), "-B", KIT / "tensor_check.py", left, right,
                   *args, status=status)
     doc = json.loads(raw)
     assert doc["status"] == ("pass", "review", "invalid")[status]
@@ -82,6 +83,29 @@ def unit():
         bad = load(REF)
         edit(bad)
         check(REF, write(f"bad-{i}.json", bad), POLICY, 2)
+    # Plain integer tokens must never be rounded to equality by a JSON reader.
+    data = load(REF)
+    data["tensors"][1]["values"][0] = 2**53 - 2
+    first = write("safe-a.json", data)
+    data["tensors"][1]["values"][0] += 1
+    second = write("safe-b.json", data)
+    exact = check(first, second, None, 1)
+    assert exact["tensors"][1]["rows"][0]["delta"] == 1
+    assert all(v == {"atol": 0, "rtol": 0} for v in exact["limits"].values())
+    for i, n in enumerate((2**53, 2**53+1, -2**53-1)):
+        data["tensors"][1]["values"][0] = n
+        bad = write(f"integer-{i}.json", data)
+        assert "integer" in check(first, bad, POLICY, 2)["error"]
+    assert "integer" in check(OUT / "integer-0.json", OUT / "integer-1.json", None, 2)["error"]
+    limits = load(POLICY)
+    limits["limits"]["loss"]["atol"] = 2**53+1
+    check(REF, REF, write("integer-limit.json", limits), 2)
+    data["tensors"][1]["values"][0] = 1e20
+    data["label"] = "ID 9007199254740993"
+    large = write("large-float.json", data)
+    check(large, large, None)
+    check(first, second, write("null.json", None), 2)
+    print("PASS exact comparison, rejected integer collisions and retained large floats", flush=True)
     limits = load(POLICY)
     del limits["limits"]["loss"]
     check(REF, REF, write("missing-policy.json", limits), 2)
@@ -154,6 +178,15 @@ def browser_test(browser, width, native, precision, mixed):
     expect(el("headline")).to_contain_text("All 4")
     assert page.evaluate("active") == precision
     el("detached").click()
+    expect(el("detached")).to_have_attribute("aria-pressed", "true")
+    expect(el("precision")).to_have_attribute("aria-pressed", "false")
+    el("atol").fill("0.1")
+    expect(el("picks").locator("button").first).to_be_disabled()
+    el("discard").click()
+    assert page.evaluate("active") == native
+    el("picks").locator("button").first.click()
+    expect(el("name")).to_have_text("loss")
+    el("picks").locator("button").nth(2).click()
     el("atol").fill("0.1")
     expect(el("exports")).to_be_hidden()
     el("rerun").click()
@@ -206,6 +239,40 @@ def browser_test(browser, width, native, precision, mixed):
     el("rightFile").set_input_files(OUT / "duplicate-key.json")
     el("load").click()
     expect(el("error")).to_contain_text("Duplicate")
+    el("leftFile").set_input_files(OUT / "integer-0.json")
+    el("rightFile").set_input_files(OUT / "integer-1.json")
+    el("load").click()
+    expect(el("error")).to_contain_text("Integer")
+    expect(el("exports")).to_be_hidden()
+    assert page.evaluate("active") is None
+    el("leftFile").set_input_files(OUT / "safe-a.json")
+    el("rightFile").set_input_files(OUT / "safe-b.json")
+    for bad in ("integer-limit.json", "null.json"):
+        el("limitsFile").set_input_files(OUT / bad)
+        el("load").click()
+        expect(el("error")).to_be_visible()
+        assert page.evaluate("active") is None
+    el("clearLimits").click()
+    expect(el("load")).to_have_text("Compare exactly")
+    el("load").click()
+    expect(el("headline")).to_contain_text("Review 1")
+    expect(el("explanation")).to_contain_text("Exact comparison")
+    assert page.evaluate("active") == check(OUT / "safe-a.json", OUT / "safe-b.json", None, 1)
+    cells = el("elements").locator("tr").first.locator("td")
+    assert cells.nth(2).inner_text() != cells.nth(3).inner_text()
+    for field in ("leftFile", "rightFile"):
+        el(field).set_input_files(OUT / "large-float.json")
+    el("load").click()
+    expect(el("headline")).to_contain_text("All 4")
+    el("atol").fill("1e20")
+    el("rerun").click()
+    expect(el("headline")).to_contain_text("All 4")
+    big = grab("savePolicy", "large-limits.json")
+    source = OUT / "large-float.json"
+    result = check(source, source, big)
+    assert result == page.evaluate("active")
+    visit(grab("saveReport", "large-replay.html"), "All 4")
+    assert page.evaluate("active") == result
     assert not problems, problems
     page.close()
     print("PASS", width, "VM equals native, saved policy, paged indices, exported program, offline replay", flush=True)

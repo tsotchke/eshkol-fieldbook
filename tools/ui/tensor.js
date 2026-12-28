@@ -9,16 +9,30 @@ const equal=(a,b)=>{
   if(!a||!b||typeof a!=='object'||typeof b!=='object'||Array.isArray(a)!==Array.isArray(b))return false;
   return Object.keys(a).length===Object.keys(b).length&&Object.keys(a).every(k=>Object.hasOwn(b,k)&&equal(a[k],b[k]))
 };
+// Preserve integer tokens until we can check their range. JSON.parse alone
+// rounds 9007199254740993 to 9007199254740992 before calling a reviver.
+const jsonTokens=/"(?:[^"\\]|\\.)*"|:|-?\d+(?:\.\d+)?(?:[Ee][+-]?\d+)?/g;
+function checkInteger(t){
+  if(/^-?\d+$/.test(t))fail(Number.isSafeInteger(Number(t)),'Integer outside the exact range −9007199254740991 to 9007199254740991.');
+}
+function encode(data,indent){
+  // JSON.stringify can turn a big *float* into a plain integer token.
+  // Keep it in scientific notation for both readers. Leave strings alone.
+  return JSON.stringify(data,null,indent).replace(jsonTokens,t=>
+    /^-?\d+$/.test(t)&&!Number.isSafeInteger(Number(t))?Number(t).toExponential():t)
+}
 function decode(text){
   let fields=0;
   const data=JSON.parse(text,(key,v)=>{
     if(v&&typeof v==='object'&&!Array.isArray(v))fields+=Object.keys(v).length;
     return v
   });
-  const tokens=text.match(/"(?:[^"\\]|\\.)*"|:|-?\d+(?:\.\d+)?(?:[Ee][+-]?\d+)?/g)||[];
+  const tokens=text.match(jsonTokens)||[];
   fail(fields===tokens.filter(t=>t===':').length,'Duplicate JSON field.');
-  for(const t of tokens)if(/^-?\d/.test(t)&&Number(t)===0)
-    fail(!/[1-9]/.test(t.split(/[eE]/)[0]),'A nonzero value is too small for the numerical engine.');
+  for(const t of tokens)if(/^-?\d/.test(t)){
+    checkInteger(t);
+    if(Number(t)===0)fail(!/[1-9]/.test(t.split(/[eE]/)[0]),'A nonzero value is too small for the numerical engine.')
+  }
   return data
 }
 function validate(doc){
@@ -85,7 +99,21 @@ function reset(status){
   $('headline').textContent=status;$('explanation').textContent='';$('error').hidden=true;
   $('verdict').classList.remove('warn');
 }
+function mode(id){
+  for(const button of document.querySelectorAll('nav button')){
+    button.classList.toggle('go',button.id===id);
+    button.setAttribute('aria-pressed',String(button.id===id))
+  }
+}
+function filesMode(){
+  mode('own');
+  const supplied=$('limitsFile').files.length>0;
+  $('load').textContent=supplied?'Compare with limits':'Compare exactly';
+  $('clearLimits').hidden=!supplied;
+  $('intro').textContent=supplied?'Compare the two runs against your limits.':'Choose a reference and a candidate. An exact comparison flags every change in the recorded values.'
+}
 function invalidate(){
+  filesMode();
   version++;reset('Inputs changed. Compare both runs again.');
   pair=null;basePolicy=null;$('mainGrid').hidden=true;
 }
@@ -121,10 +149,13 @@ async function compute(left,right,policy,ticket,expected=null,focus=null){
   if(expected)fail(equal(doc,expected),'Saved results differ from fresh Eshkol calculations. Check the input files.');
   pair={before:left,after:right,policy};active=doc;
   if(!basePolicy)basePolicy=policy;
+  $('discard').hidden=true;
   $('mainGrid').hidden=$('exports').hidden=false;
   $('pairLabel').textContent=left.label+' → '+right.label;
   $('headline').textContent=flagged.length?'Review '+flagged.length+' of '+tensors.length+' tensors':'All '+tensors.length+' tensors pass';
-  $('explanation').textContent=flagged.length?flagged.reduce((s,t)=>s+t.outside,0)+' elements outside their limits.':'Every recorded value fits its allowance.';
+  const misses=flagged.reduce((s,t)=>s+t.outside,0);
+  const strict=Object.values(policy.limits).every(v=>v.atol===0&&v.rtol===0);
+  $('explanation').textContent=(strict?'Exact comparison. ':'')+(misses?misses+(misses===1?' element':' elements')+' outside the limits.':'Every recorded value fits its allowance.');
   $('verdict').classList.toggle('warn',!!flagged.length);
   $('picks').replaceChildren(...tensors.map((t,i)=>{
     const button=document.createElement('button'),label=document.createElement('strong'),badge=document.createElement('span'),sub=document.createElement('small');
@@ -139,7 +170,7 @@ function show(i){
   if(!active)return;
   selection=i;
   const t=active.tensors[i],policy=active.limits[t.name];
-  $('atol').value=String(policy.atol);$('rtol').value=String(policy.rtol);
+  $('atol').value=encode(policy.atol);$('rtol').value=encode(policy.rtol);
   $('policyName').textContent='Limits for '+t.name;
   $('outside').textContent=t.outside+' / '+t.rows.length;
   $('flips').textContent=String(t.sign_changes);$('lost').textContent=String(t.lost_to_zero);
@@ -166,7 +197,9 @@ function drawRows(){
   const t=active.tensors[selection],page=t.rows.slice(offset,offset+64);
   const entries=page.filter(r=>!$('only').checked||r.outside);
   $('elements').replaceChildren(...entries.map(r=>{
-    const tr=cell(document.createElement('tr'),[r.case,'['+r.index.join(', ')+']',display(r.before),display(r.after),display(r.delta),display(r.allowed),
+    const pairDisplay=r.before!==r.after&&format(r.before)===format(r.after)?String:display;
+    const ruleDisplay=r.delta!==r.allowed&&format(r.delta)===format(r.allowed)?String:display;
+    const tr=cell(document.createElement('tr'),[r.case,'['+r.index.join(', ')+']',pairDisplay(r.before),pairDisplay(r.after),ruleDisplay(r.delta),ruleDisplay(r.allowed),
       [r.outside?'outside':'pass',r.flipped?'sign flip':'',r.lost?'to zero':''].filter(s=>s).join(' · ')]);
     tr.tabIndex=-1;tr.dataset.index=String(t.rows.indexOf(r,offset));
     if(r.outside){tr.className='cross';tr.lastElementChild.className='over'}
@@ -188,12 +221,14 @@ function action(fn){
 }
 function decisionValue(id){
   const s=$(id).value.trim();
+  checkInteger(s);
   fail(/^(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i.test(s)&&valid(Number(s))&&
        (Number(s)!==0||!/[1-9]/.test(s.split(/[eE]/)[0])),'Use a nonnegative decimal or scientific notation.');
   return Number(s)
 }
 function example(which,ticket){
   basePolicy=null;pair=null;
+  mode(({detached:'detached',float32:'precision',reference:'clean'})[which]);
   $('mainGrid').hidden=true;$('files').open=false;
   $('intro').textContent=which==='detached'?'The load-cell model makes the same predictions. One term lost its gradient. Inspect which cases changed.':
     which==='float32'?'The same coefficients and inputs were cast to float32. The example limits are illustrative.':'Both sides use the same float64 snapshot. Every change should be zero.';
@@ -205,6 +240,7 @@ $('derivativeSource').textContent=calibration;
 $('saveModel').onclick=()=>save('pontius.esk',calibration);
 $('recompute').onclick=action(ticket=>{
   basePolicy=null;pair=null;$('mainGrid').hidden=true;$('files').open=false;
+  mode('recompute');
   const d=evaluate(calibration);
   fail(d.schema==='eshkol.pontius-derivatives/1'&&d.rows?.length===examples.reference.cases.length&&
     d.rows.every(r=>r.length===4&&r.every(Number.isFinite)),'Could not calculate the reference derivatives.');
@@ -216,7 +252,7 @@ $('recompute').onclick=action(ticket=>{
 });
 $('own').onclick=()=>{
   invalidate();$('files').open=true;
-  $('intro').textContent='Choose two snapshots of the same cases and a policy. A model owner should set the limits before reviewing the candidate.';
+  $('headline').textContent='Choose your runs';
   $('files').scrollIntoView({block:'nearest'})
 };
 for(const key of ['leftFile','rightFile','limitsFile'])$(key).onchange=invalidate;
@@ -225,20 +261,32 @@ async function loadFile(key){
   fail(file&&file.size>0&&file.size<=1048576,'Choose '+$(key).parentElement.textContent.trim()+' JSON, up to 1 MiB.');
   return decode(new TextDecoder('utf-8',{fatal:true}).decode(await file.arrayBuffer()))
 }
-function downloadJSON(name,data){save(name,JSON.stringify(data,null,2)+'\n','application/json')}
+function downloadJSON(name,data){save(name,encode(data,2)+'\n','application/json')}
+function exactPolicy(left){
+  return {schema:'eshkol.tensor-limits/1',
+    limits:Object.fromEntries([...validate(left).keys()].map(name=>[name,{atol:0,rtol:0}]))}
+}
+$('clearLimits').onclick=()=>{$('limitsFile').value='';invalidate()};
 $('draft').onclick=action(async ticket=>{
-  const ref=validate(await loadFile('leftFile'));
-  if(version===ticket)downloadJSON('limits.json',{schema:'eshkol.tensor-limits/1',
-    limits:Object.fromEntries([...ref.keys()].map(name=>[name,{atol:0,rtol:0}]))})
+  const policy=exactPolicy(await loadFile('leftFile'));
+  if(version===ticket)downloadJSON('limits.json',policy)
 });
 $('load').onclick=action(async ticket=>{
   basePolicy=null;pair=null;$('mainGrid').hidden=true;
-  const [before,after,policy]=await Promise.all(['leftFile','rightFile','limitsFile'].map(loadFile));
+  filesMode();
+  const [before,after,limits]=await Promise.all([loadFile('leftFile'),loadFile('rightFile'),
+    $('limitsFile').files.length?loadFile('limitsFile'):undefined]);
+  const policy=limits===undefined?exactPolicy(before):limits;
   if(ticket!==version)return;
   $('intro').textContent='Recomputed from the supplied snapshots. Confirm matching input IDs and units before interpreting these results.';
   await compute(before,after,policy,ticket)
 });
-for(const id of ['atol','rtol'])$(id).oninput=()=>{version++;reset('Limits edited. Apply to recalculate.')};
+for(const id of ['atol','rtol'])$(id).oninput=()=>{
+  version++;reset('Apply or discard your changes to continue.');
+  $('discard').hidden=false;
+  for(const button of $('picks').children)button.disabled=true
+};
+$('discard').onclick=action(ticket=>compute(pair.before,pair.after,pair.policy,ticket,null,selection));
 $('rerun').onclick=action(ticket=>{
   const t=pair.before.tensors[selection],policy=JSON.parse(JSON.stringify(pair.policy));
   policy.limits[t.name]={atol:decisionValue('atol'),rtol:decisionValue('rtol')};
@@ -263,7 +311,7 @@ $('saveCode').onclick=()=>{
   save('block.esk',blockSource(left,right,pair.policy.limits[left.name],offset))
 };
 $('saveReport').onclick=()=>{
-  const json=JSON.stringify({...pair,expected:active}).replace(/</g,'\\u003c');
+  const json=encode({...pair,expected:active}).replace(/</g,'\\u003c');
   const page=shell.replace(/(<script id="pair" type="application\/json">)[^<]*/,(_,s)=>s+json);
   save('tensor-report.html',page,'text/html')
 };
@@ -273,6 +321,7 @@ $('saveReport').onclick=()=>{
     const data=decode($('pair').textContent);
     if(data===null){await example('detached',++version);return}
     fail(exact(data,'before after policy expected')&&data.expected,'Invalid saved report.');
+    mode(null);
     $('intro').textContent='This page reruns every comparison in Eshkol and checks it against the saved report. Restore all limits to return to the saved policy.';
     await compute(data.before,data.after,data.policy,++version,data.expected)
   }catch(e){runError(e)}
