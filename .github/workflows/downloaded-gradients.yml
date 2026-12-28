@@ -1,0 +1,76 @@
+name: Gradient check on downloaded releases
+on:
+  push:
+    branches: [main, motion-linkage]
+    paths:
+      - "actions/gradient-check/**"
+      - ".github/workflows/downloaded-gradients.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  consume:
+    runs-on: ${{ matrix.os }}
+    name: ${{ matrix.os }} / ${{ matrix.arch }}
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {os: ubuntu-22.04, arch: x64}
+          - {os: ubuntu-22.04-arm, arch: arm64}
+          - {os: windows-latest, arch: x64}
+          - {os: windows-11-arm, arch: arm64}
+          - {os: macos-15-intel, arch: x64}
+          - {os: macos-15, arch: arm64}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+          architecture: ${{ matrix.arch }}
+      - id: control
+        uses: ./actions/gradient-check
+        with:
+          reference: tools/examples/tensor/reference.json
+          candidate: tools/examples/tensor/float32.json
+          policy: tools/examples/tensor/policy.json
+      - id: changed
+        continue-on-error: true
+        uses: ./actions/gradient-check
+        with:
+          reference: tools/examples/tensor/reference.json
+          candidate: tools/examples/tensor/detached.json
+          exact: "true"
+      - name: Make an input with adjacent integers that would round together
+        shell: python
+        run: |
+          import json
+          from pathlib import Path
+          data = json.loads(Path("tools/examples/tensor/reference.json").read_bytes())
+          for offset in (0, 1):
+              data["tensors"][0]["values"][0] = 2**53 + offset
+              Path(f"integer-{offset}.json").write_text(json.dumps(data))
+      - id: invalid
+        continue-on-error: true
+        uses: ./actions/gradient-check
+        with:
+          reference: integer-0.json
+          candidate: integer-1.json
+          exact: "true"
+      - name: Verify the three different outcomes
+        shell: bash
+        env:
+          CONTROL: ${{ steps.control.outputs.status }}
+          ZERO: ${{ steps.control.outputs.outside }}
+          CHANGED: ${{ steps.changed.outputs.status }}
+          COUNT: ${{ steps.changed.outputs.outside }}
+          REJECTED: ${{ steps.changed.outcome }}
+          INVALID: ${{ steps.invalid.outputs.status }}
+          STOPPED: ${{ steps.invalid.outcome }}
+        run: |
+          test "$CONTROL/$ZERO" = pass/0
+          test "$CHANGED/$COUNT/$REJECTED" = review/10/failure
+          test "$INVALID/$STOPPED" = invalid/failure

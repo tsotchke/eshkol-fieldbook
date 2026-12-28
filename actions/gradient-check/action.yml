@@ -1,0 +1,34 @@
+name: Eshkol Gradient Check
+description: Compare matching model snapshots on the runner with a pinned Eshkol engine
+inputs:
+  reference:
+    description: Trusted snapshot JSON
+    required: true
+  candidate:
+    description: Candidate snapshot JSON
+    required: true
+  policy:
+    description: JSON limits for each tensor. Omit only when using exact mode.
+    required: false
+  exact:
+    description: Set to true for zero tolerance in place of a policy.
+    required: false
+    default: "false"
+outputs:
+  status:
+    description: pass, review or invalid
+    value: ${{ steps.compare.outputs.status }}
+  outside:
+    description: Number of values outside the limits, empty on invalid input
+    value: ${{ steps.compare.outputs.outside }}
+runs:
+  using: composite
+  steps:
+    - id: compare
+      shell: bash
+      env:
+        CHECK_REFERENCE: ${{ inputs.reference }}
+        CHECK_CANDIDATE: ${{ inputs.candidate }}
+        CHECK_POLICY: ${{ inputs.policy }}
+        CHECK_EXACT: ${{ inputs.exact }}
+      run: python -I "$GITHUB_ACTION_PATH/run.py"
