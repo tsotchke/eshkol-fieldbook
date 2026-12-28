@@ -210,6 +210,7 @@ jobs:
         run: |
           python fieldbook/tools/tests/test_agent_server.py tools-build/native
           python fieldbook/tools/tests/test_forecast.py tools-build/native
+          python fieldbook/tools/tests/test_prospective.py tools-build/native tools-build/prospective
           python fieldbook/tools/tests/publish.py tools-build tools-build/publication
       - name: Prepare redistributable Linux model executables
         if: runner.os == 'Linux'

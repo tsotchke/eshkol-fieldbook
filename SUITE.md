@@ -35,6 +35,31 @@ Use a fresh journal and add `--repeat` to every `stream_check.py` command, inclu
 
 One journal accepts up to 60,000 readings, 20,000 complete sweeps or 8 MiB, whichever comes first. Individual input files are limited to 2 MiB. The tool revalidates the journal on every invocation. Costs grow with the number of distinct cycles. This is a bounded batch tool.
 
+## Did the arm reach the mark?
+
+A target can lie inside the reach band and still be missed by the mechanism. Open **Linkage**, calculate a path and expand **Check measured positions against this path**. Download the blank CSV and keep the target columns in order. Measure each endpoint in the same coordinate frame and fill in the last two columns. All four columns are in millimetres.
+
+Use the maximum radial measurement error that your calibration supports. If the measured miss is 1 mm and the instrument could be off by 0.1 mm, the actual miss could lie anywhere from 0.9 to 1.1 mm. A 1 mm limit cuts through that interval. The right answer is **inconclusive**. A second, more precise measurement can settle it.
+
+The upper end of the interval must be at or below the limit to pass. A lower end above the limit calls for review. The calculation treats differences within 0.000000001 mm of the boundary as numerical equality. The bound covers measurement of the endpoint. It does not account for calibration drift or misalignment between coordinate frames.
+
+```sh
+python3 measured.py examples/measured.csv --limit 1 --uncertainty 0.1
+```
+
+The example is synthetic. One row needs review and one more is inconclusive. The CLI returns 1 when at least one row is outside, 3 when there is uncertainty but no definite miss, 0 when all pass, and 2 on invalid input.
+
+## Test a forecast before the readings arrive
+
+Save a Forecast project whose final round is still awaiting a measurement. From the native suite, run the first command before collecting any of the readings and the second after all of them have arrived.
+
+```sh
+python3 prospective.py freeze examples/cart.json plan.json
+python3 prospective.py score plan.json observations.csv
+```
+
+The CSV header is `time_s,position_m`. Include each offered time once, in order. The scorer uses the same fit at every horizon. It compares the two fitted models with a third prediction that repeats the last observation. The local timestamp alone cannot establish priority. Give a dated copy to someone else, or publish the plan somewhere with independent timestamps, before looking at the results.
+
 ## Native use
 
 From the extracted native package, use Python 3.10 or later. On Windows use `python` if needed.
@@ -58,7 +83,7 @@ python3 stream_check.py baseline.fieldbook.json next.csv --journal run.jsonl
 
 Exit 3 means more readings are needed. The final batch runs the Eshkol comparison. Incomplete final lines or inconsistent records prevent further appends. Copy the journal before diagnosing a damaged file. Local checksums help detect accidental changes. They do not establish authorship.
 
-For a local agent, start `python3 agent_server.py` as a stdio process in an MCP client. It exposes `motion` with numeric time and position pairs and an optional holdout, and `linkage` with numeric coordinate pairs, two lengths and an optional tolerance. The functions use the same native executables as the Python caller. The server takes numeric arrays, without file paths or shell commands.
+For a local agent, start `python3 agent_server.py` as a stdio process in an MCP client. It exposes `forecast` for a data-only project, `measured` for endpoint readings, `motion` with numeric time and position pairs and an optional holdout, and `linkage` with numeric coordinate pairs, two lengths and an optional tolerance. The functions use the same native executables as the Python caller. The server accepts numeric arrays or an experiment document. It does not take file paths or shell commands.
 
 ## Build from source
 

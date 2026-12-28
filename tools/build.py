@@ -17,7 +17,7 @@ def model_source(model):
 def build_native(out,compiler):
     dest=out/'native'
     dest.mkdir(exist_ok=True)
-    for caller in ('runner.py','agent_server.py','forecast.py','measured.py'):
+    for caller in ('runner.py','agent_server.py','forecast.py','measured.py','prospective.py'):
         shutil.copy2(ROOT/caller,dest)
     for model,fields in list(PARAMS.items())+[('forecast',[]),('measured',[])]:
         prelude=read('src/native.in').replace('@NAME@',model).replace(

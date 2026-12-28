@@ -18,6 +18,8 @@ Paste 1–60 coordinate pairs in millimetres or drag a point. The arm assumes fr
 
 Only the listed points are tested. Check motion between them, joint limits, collisions, material and loads separately. The DXF exports nominal outlines for two 16 mm wide links with 5 mm pivot holes. For this export both centre distances must exceed 5 mm.
 
+See the [measured path example and prospective scoring guide](../SUITE.md#did-the-arm-reach-the-mark) to compare actual endpoints or save a test before collecting observations.
+
 ## Build and run
 
 Use Python 3.10 or newer. Native builds need [Eshkol](https://github.com/tsotchke/eshkol) on the executable search path. For the web build use an Eshkol Git checkout containing revision `44441fc123d1ad4249f29c615405ec7862439f01`. The builder reads the pinned VM and module pack from that commit.
