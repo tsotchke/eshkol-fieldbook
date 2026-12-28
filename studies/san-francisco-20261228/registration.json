@@ -1,0 +1,14 @@
+{
+  "input_url": "https://api.tidesandcurrents.noaa.gov/api/prod/datagetter?product=water_level&begin_date=20261228%2007:18&end_date=20261228%2008:24&station=9414290&datum=MLLW&time_zone=gmt&units=metric&format=json&application=eshkol_fieldbook",
+  "station": "9414290",
+  "units": "m MLLW",
+  "targets_utc": [
+    "2026-12-28 08:42",
+    "2026-12-28 08:48"
+  ],
+  "created_utc": "2026-12-28T08:34:35.159926+00:00",
+  "last_reading_m": 1.221,
+  "input_sha256": "b51fe3b873e256010dfc5bd537038e72e92c1eb9e3ed37b9ce1cef1860ba5358",
+  "model": "7b0106a491b468d61ba66ff7ec2d904589504d19",
+  "rule": "Compare the first numeric values retrieved at those two exact timestamps against the same frozen linear and quadratic fits and the last recorded level. Report absolute errors and their arithmetic mean over both times. Report all flags. Inclusion requires both numeric values and zero F, R and L flags, with I shown separately. Missing or flagged readings mean an incomplete primary comparison. Never substitute another timestamp. Preliminary exercise only."
+}
