@@ -149,6 +149,7 @@ function example(){
 const recordedTimings=@@TIMINGS@@;
 @@REPEAT_JS@@
 @@PROJECT_UI@@
+@@REVIEW_JS@@
 function mode(on){
   const project=on==='project';
   $('projectMode').setAttribute('aria-pressed',String(project));

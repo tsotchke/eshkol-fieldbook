@@ -1,0 +1,170 @@
+// Histories contain inputs only. Every verdict goes through the Eshkol kernel.
+const rv=id=>$('rev'+id), reviewExample=@@REVIEW_EXAMPLE@@;
+const reviewState={doc:null,results:[],busy:false,dirty:false};
+function reviewNeed(ok,message){if(!ok)throw Error(message)}
+function reviewText(s,max){
+  reviewNeed(typeof s==='string'&&s.trim()&&s===s.trim()&&[...s].length<=max&&
+    !/[\p{C}\p{Zl}\p{Zp}]|[^\S \t\n\r]/u.test(s),'Use short nonempty labels without control characters or surrounding spaces.');
+  return s
+}
+function reviewDate(s,prev){
+  reviewNeed(typeof s==='string'&&/^\d{4}-\d\d-\d\d$/.test(s)&&s>='1900-01-01'&&s>=prev,'Use real dates from 1900 onward, in order.');
+  const date=new Date(s+'T00:00:00Z');
+  reviewNeed(Number.isFinite(date.valueOf())&&date.toISOString().slice(0,10)===s,'Enter a valid calendar date.')
+}
+function decodeReview(s){
+  reviewNeed(new TextEncoder().encode(s).length<=131072,'A history cannot exceed 128 KiB.');
+  let keys=0;
+  const doc=JSON.parse(s,(k,v)=>{if(v&&typeof v==='object'&&!Array.isArray(v))keys+=Object.keys(v).length;return v});
+  const colons=(s.match(/"(?:[^"\\]|\\.)*"|:/g)||[]).filter(t=>t===':').length;
+  reviewNeed(colons===keys,'Duplicate field in the history.');
+  projectFields(doc,'schema title x_unit y_unit baseline revisions');
+  reviewNeed(doc.schema==='fieldbook.review/1','Choose a Fieldbook review history.');
+  reviewText(doc.title,100);reviewText(doc.x_unit,32);reviewText(doc.y_unit,32);
+  const base=doc.baseline;
+  projectFields(base,'name date values');
+  const names=new Set([reviewText(base.name,60)]);
+  reviewDate(base.date,'');
+  const ref=parseRows(base.values);
+  let previous=base.date;
+  reviewNeed(Array.isArray(doc.revisions)&&doc.revisions.length>0&&doc.revisions.length<=24,'Use 1–24 revisions per history.');
+  const tables=doc.revisions.map(v=>{
+    projectFields(v,'name date values atol rtol reason');
+    reviewNeed(!names.has(reviewText(v.name,60)),'Use a distinct name for every revision.');
+    names.add(v.name);reviewDate(v.date,previous);previous=v.date;
+    reviewText(v.reason,240);
+    const next=parseRows(v.values),a=micro(v.atol),r=micro(v.rtol);
+    checkRule(a,r);
+    reviewNeed(next.length===ref.length&&next.every(([x],j)=>ref[j][0]===x),'Match every baseline x value.');
+    return {ref,next,a,r}
+  });
+  return {doc,tables}
+}
+async function evaluateHistory(s){
+  const {doc,tables}=decodeReview(s),results=[],cache=new Map();
+  async function run(t){
+    const key=JSON.stringify([t.next,t.a,t.r]);
+    if(!cache.has(key))cache.set(key,await evaluateComparison(t));
+    return cache.get(key)
+  }
+  for(let i=0;i<tables.length;i++){
+    const t=tables[i], prior=tables[i-1],v=doc.revisions[i];
+    const d=await run(t);
+    const previous_rule=prior?(await run({...t,a:prior.a,r:prior.r})).status:null;
+    const previous_data=prior?(await run({...t,next:prior.next})).status:null;
+    results.push({name:v.name,date:v.date,comparison:d,previous_rule,previous_data})
+  }
+  return {doc,tables,results}
+}
+function reviewMessage(text,error=false){
+  rv('Status').textContent=text;
+  rv('Status').dataset.error=String(error)
+}
+function reviewShow(i){
+  const {doc,tables,results}=reviewState,t=tables[i],r=results[i],prev=tables[i-1],v=doc.revisions[i];
+  const word=s=>s==='pass'?'Pass':'Review';
+  pendingRead++;generation++;rawDetach();
+  ui('Ref').value=csv(t.ref);ui('New').value=csv(t.next);
+  ui('Atol').value=decimalText(t.a);ui('Rtol').value=decimalText(t.r);
+  ui('Run').disabled=false;displayComparison(r.comparison,t);
+  rv('Verdict').textContent=word(r.comparison.status)+' · '+r.name+' vs '+doc.baseline.name+' · '+r.comparison.outside+' of '+t.ref.length+' outside the limit.';
+  rv('Reason').textContent='Recorded reason · '+v.reason;
+  rv('OldRule').textContent=prev?'This run under the previous limits → '+word(r.previous_rule):'';
+  rv('OldData').textContent=prev?'Previous readings under these limits → '+word(r.previous_data):'';
+  let why='First recorded comparison. Add another revision to isolate the effects of the readings and the limits.';
+  if(prev){
+    const changedData=csv(t.next)!==csv(prev.next),changedRule=t.a!==prev.a||t.r!==prev.r;
+    const changedStatus=results[i-1].comparison.status!==r.comparison.status;
+    why=changedData?(changedRule?'Both the readings and the limits changed.':'Only the readings changed.'):
+      (changedRule?'Only the limits changed. The readings are identical.':'The readings and limits are unchanged.');
+    why+=' The verdict '+(changedStatus?'changed':'stayed the same')+' since '+results[i-1].name+'.'
+  }
+  rv('Why').textContent=why;rv('Select').value=String(i)
+}
+function reviewInstall(next,dirty){
+  Object.assign(reviewState,next,{dirty});
+  const {doc,results}=next;
+  for(const [id,v] of Object.entries({Title:doc.title,Base:doc.baseline.name,BaseDate:doc.baseline.date,X:doc.x_unit,Y:doc.y_unit})){
+    rv(id).value=v;rv(id).disabled=true
+  }
+  rv('Count').textContent=results.length+' / 24 revisions';
+  rv('Past').hidden=false;
+  rv('Hint').textContent='The baseline and units are fixed for this history. Edit the candidate or limits below, run the comparison, then record it here.';
+  rv('Select').replaceChildren(...results.map((r,i)=>new Option(r.date+' · '+r.name,String(i))));
+  rv('Date').value=doc.revisions.at(-1).date;
+  rv('Name').value=rv('Justification').value='';
+  reviewShow(results.length-1)
+}
+const reviewToday=()=>new Date().toISOString().slice(0,10);
+rv('Date').value=rv('BaseDate').value=reviewToday();
+function reviewCanReplace(){
+  if(!reviewState.dirty)return true;
+  reviewMessage('Save the current history before replacing it.',true);return false
+}
+function captureReview(){
+  reviewNeed(record,'Run the comparison before recording it.');
+  const t=readTable(),toPairs=rows=>rows.map(pair=>pair.map(decimalText));
+  reviewNeed(JSON.stringify(t)===JSON.stringify(record.t),'Run the edited comparison again.');
+  const doc=reviewState.doc||{schema:'fieldbook.review/1',title:rv('Title').value.trim(),
+    x_unit:rv('X').value.trim(),y_unit:rv('Y').value.trim(),
+    baseline:{name:rv('Base').value.trim(),date:rv('BaseDate').value,values:toPairs(t.ref)},revisions:[]};
+  reviewNeed(csv(t.ref)===csv(parseRows(doc.baseline.values)),'The baseline changed. Restore a recorded revision or start a new history.');
+  const item={name:rv('Name').value.trim(),date:rv('Date').value,reason:rv('Justification').value.trim(),
+    values:toPairs(t.next),atol:decimalText(t.a),rtol:decimalText(t.r)};
+  return JSON.stringify({...doc,revisions:[...doc.revisions,item]})
+}
+async function reviewReplay(load,adding){
+  if(reviewState.busy||projectBusy||(!adding&&!reviewCanReplace()))return;
+  const ticket=generation;
+  reviewState.busy=true;
+  const buttons=['Open','Example','Clear','Add','Select','Save','Report','Name','Date','Justification'];
+  const locked=buttons.map(rv).concat([...$('revSetup').querySelectorAll('input')]);
+  const disabled=locked.map(n=>n.disabled);
+  locked.forEach(n=>n.disabled=true);
+  reviewMessage('Running the Eshkol checks…');
+  let next;
+  try{
+    const candidate=await evaluateHistory(await load());
+    reviewNeed(ticket===generation&&!projectBusy,'The comparison changed. Please try again.');
+    next=candidate
+  }catch(e){reviewMessage(e.message,true)}
+  finally{
+    locked.forEach((n,i)=>n.disabled=disabled[i]);reviewState.busy=false
+  }
+  if(next){
+    reviewInstall(next,adding);
+    reviewMessage(adding?'Recorded locally. Save the history to keep this revision.':'Recalculated from the saved inputs.')
+  }
+}
+rv('Select').onchange=()=>reviewShow(Number(rv('Select').value));
+rv('Add').onclick=()=>reviewReplay(captureReview,true);
+rv('Example').onclick=()=>reviewReplay(()=>JSON.stringify(reviewExample),false);
+rv('Open').onclick=()=>{if(reviewCanReplace())rv('File').click()};
+rv('File').onchange=e=>{
+  const f=e.target.files[0];e.target.value='';if(!f)return;
+  reviewReplay(async()=>{
+    reviewNeed(f.size<=131072,'History exceeds 128 KiB.');
+    return new TextDecoder('utf-8',{fatal:true}).decode(await f.arrayBuffer())
+  },false)
+};
+rv('Save').onclick=()=>{
+  exportBox(JSON.stringify(reviewState.doc),'history.fieldbook.json');
+  $('exportHeading').textContent='Review history';
+  $('exportDesc').textContent='Download or copy the history before replacing it. It includes all readings, names, units and reasons. Decisions are recalculated when opened.';
+  reviewState.dirty=false
+};
+rv('Report').onclick=()=>{
+  const revisions=reviewState.results;
+  exportBox(JSON.stringify({schema:'fieldbook.review-result/1',status:revisions.at(-1).comparison.status,revisions},null,2)+'\n','review-result.json');
+  $('exportHeading').textContent='Recalculated results';
+  $('exportDesc').textContent='Includes both tests of what changed. Use Save history for a file you can reopen.'
+};
+rv('Clear').onclick=()=>{
+  if(!reviewCanReplace())return;
+  Object.assign(reviewState,{doc:null,results:[],tables:[],dirty:false});
+  for(const id of ['Title','Base','BaseDate','X','Y','Name','Justification']){rv(id).disabled=false;rv(id).value=''}
+  rv('Base').value='Reference';rv('BaseDate').value=rv('Date').value=reviewToday();
+  rv('Count').textContent='No revisions yet';rv('Past').hidden=true;rv('Select').replaceChildren();
+  rv('Hint').textContent='Run a comparison and enter the units and the reason for your decision.';
+  reviewMessage('The comparison below is unchanged. Record it as the first revision when ready.')
+};

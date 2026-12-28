@@ -33,11 +33,12 @@ def package(field,tools,dest):
     samples={'examples/'+p.name:p for p in (tools/'examples').iterdir() if p.suffix in ('.csv','.json')}
     samples.update({'benchmarks/'+p.name:p for p in (ROOT/'benchmarks').iterdir() if p.suffix in ('.csv','.esk')})
     samples.update({'LICENSE':ROOT/'LICENSE','SUITE.md':ROOT/'SUITE.md'})
+    samples['examples/flow.review.json']=ROOT/'examples/flow.review.json'
     pages={**samples,'index.html':ROOT/'tools/ui/index.html','Fieldbook.html':field/'Fieldbook.html',
            **{k+'.html':tools/(k+'.html') for k in ('motion','linkage','forecast')}}
     native=dict(samples)
     for build,engines,modules in [
-        (field,['fieldbook-engine','fieldbook-compare'],['fieldbook.py','projects.py','comparison.py','series.py','stream_check.py','local.html']),
+        (field,['fieldbook-engine','fieldbook-compare'],['fieldbook.py','projects.py','comparison.py','series.py','stream_check.py','review.py','local.html']),
         (tools,['motion','linkage','forecast'],['runner.py','forecast.py','agent_server.py'])]:
         for filename in modules+[k+suffix for k in engines]:
             native[filename]=build/'native'/filename
@@ -71,6 +72,9 @@ def package(field,tools,dest):
             d=call('forecast.py','examples/cart.json')
             assert a['train']==9 and b['at_risk']==0 and c['metrics']['parse_us']['comparison']['status']=='pass'
             assert d['rounds'][0]['pick']==0
+            history=call('review.py','examples/flow.review.json',rc=1)
+            assert [r['comparison']['status'] for r in history['revisions']]==['review','pass','review']
+            assert history['revisions'][1]['previous_rule']=='review'
         print('PASS restored',path.name,len(files),'files',flush=True)
         archives.append(path)
     (dest/'SHA256SUMS').write_bytes(''.join(hashlib.sha256(p.read_bytes()).hexdigest()+'  '+p.name+'\n' for p in archives).encode())

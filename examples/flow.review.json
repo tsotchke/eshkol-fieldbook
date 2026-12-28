@@ -1,0 +1,89 @@
+{
+  "schema": "fieldbook.review/1",
+  "title": "Pump flow · synthetic training run",
+  "x_unit": "rpm",
+  "y_unit": "L/min",
+  "baseline": {
+    "name": "Reference",
+    "date": "2026-12-01",
+    "values": [
+      [
+        "500",
+        "4"
+      ],
+      [
+        "1000",
+        "8"
+      ],
+      [
+        "1500",
+        "12"
+      ]
+    ]
+  },
+  "revisions": [
+    {
+      "name": "First test",
+      "date": "2026-12-02",
+      "values": [
+        [
+          "500",
+          "4.02"
+        ],
+        [
+          "1000",
+          "7.89"
+        ],
+        [
+          "1500",
+          "12.01"
+        ]
+      ],
+      "atol": "0.05",
+      "rtol": "0",
+      "reason": "Start with a ±0.05 L/min laboratory requirement."
+    },
+    {
+      "name": "Service specification",
+      "date": "2026-12-03",
+      "values": [
+        [
+          "500",
+          "4.02"
+        ],
+        [
+          "1000",
+          "7.89"
+        ],
+        [
+          "1500",
+          "12.01"
+        ]
+      ],
+      "atol": "0.12",
+      "rtol": "0",
+      "reason": "Check the same readings against the separate service requirement of ±0.12 L/min."
+    },
+    {
+      "name": "Next run",
+      "date": "2026-12-04",
+      "values": [
+        [
+          "500",
+          "4.02"
+        ],
+        [
+          "1000",
+          "7.86"
+        ],
+        [
+          "1500",
+          "12.01"
+        ]
+      ],
+      "atol": "0.12",
+      "rtol": "0",
+      "reason": "New measurements after a repeat run. Keep the service limit."
+    }
+  ]
+}

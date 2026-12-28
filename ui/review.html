@@ -1,0 +1,34 @@
+<details id="reviewBox">
+<summary>Review history · keep the readings, units and reason for each decision</summary>
+<div class="bar reviewBar">
+  <div class="buttons"><button id="revOpen">Open history</button><button id="revExample">Try a rule change</button><button id="revClear">New history</button></div>
+  <input type="file" id="revFile" accept=".json" hidden>
+  <span id="revCount" class="small">No revisions yet</span>
+</div>
+<p class="small" id="revHint">Run a comparison below. Give the baseline a name, then record the candidate and why its limits apply.</p>
+<div class="revFields" id="revSetup">
+<label>Study<input id="revTitle" maxlength="100" placeholder="Pump test"></label>
+<label>Baseline name<input id="revBase" maxlength="60" value="Reference"></label>
+<label>Baseline date<input id="revBaseDate" type="date" min="1900-01-01" max="9999-12-31"></label>
+<label>X unit<input id="revX" maxlength="32" placeholder="rpm"></label>
+<label>Y unit<input id="revY" maxlength="32" placeholder="L/min"></label>
+</div>
+<div id="revPast" hidden>
+  <div class="bar"><label>Show a recorded revision<select id="revSelect"></select></label>
+    <div class="buttons"><button id="revSave" class="main">Save history</button><button id="revReport">Results JSON</button></div></div>
+  <p id="revVerdict"></p>
+  <p id="revWhy"></p>
+  <p id="revOldRule"></p>
+  <p id="revOldData"></p>
+  <p class="small" id="revReason"></p>
+</div>
+<div class="revFields">
+<label>New revision<input id="revName" maxlength="60" placeholder="Run 2"></label>
+<label>Revision date<input id="revDate" type="date" min="1900-01-01" max="9999-12-31"></label>
+<label id="revReasonLabel">Why these limits or this change?<input id="revJustification" maxlength="240" placeholder="State the measurement requirement"></label>
+</div>
+<div class="bar">
+<button class="main" id="revAdd">Record current comparison</button>
+<span role="status" id="revStatus" class="small"></span>
+</div>
+</details>

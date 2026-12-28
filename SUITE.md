@@ -19,6 +19,22 @@ The [two public timing runs](https://github.com/tsotchke/eshkol/blob/20929e3f97a
 
 The browser and native caller can read a simple headered CSV with matching columns, including exported spreadsheet data. Group counts must match. A separate column named `iteration` identifies individual trials. Files may contain up to 20,000 rows and 2 MiB. Each comparison accepts 2–60 distinct groups. The tools reject medians that need more than six fractional places. A saved baseline stores the reduced table and limits. Keep the raw data and the grouping choices with it.
 
+## Why did the verdict change?
+
+Open **Compare revisions**, expand **Review history**, then choose **Try a rule change**. Look at the second revision. The pump still reads 7.89 L/min at 1,000 rpm. The measurements haven’t changed. The rule for accepting them has. The laboratory permits a difference of 0.05 L/min. The service limit permits 0.12. That changes the verdict even though the pump produced the same reading.
+
+The next run shows a different failure. The service limit stays fixed, but the measured flow falls to 7.86 L/min. Select a revision to check its readings under the previous limits and the previous readings under its limits. Both checks use the original baseline. If both inputs and limits change, inspect both results before assigning a cause.
+
+With your own tables, run a comparison first. Name the study and baseline, give both columns units, and record the run with a date and a reason. Save the history as JSON. Every revision must use the original units and x grid. A history holds up to 24 named revisions in 128 KiB. Open it on another machine to recompute the checks. **Results JSON** is a report. **Save history** gives you the file you can reopen.
+
+In the native package run `python3 review.py examples/flow.review.json`. An exit code of 1 means the last run needs review. The earlier results remain in the report. Exit 0 means the last run passes, and 2 indicates an invalid history or an engine error.
+
+## Repeat an instrument sweep
+
+Use a fresh journal and add `--repeat` to every `stream_check.py` command, including `--status`. Each new group must repeat the baseline’s x values in order. A batch can end midway through a sweep and the next batch can continue it. The report counts completed sweeps, reviews and remaining partial work. An empty or partial run returns 3. When all sweeps are complete, any review produces 1. Normal single-sweep journals stay separate.
+
+One journal accepts up to 60,000 readings, 20,000 complete sweeps or 8 MiB, whichever comes first. Individual input files are limited to 2 MiB. The tool revalidates the journal on every invocation. Costs grow with the number of distinct cycles. This is a bounded batch tool.
+
 ## Native use
 
 From the extracted native package, use Python 3.10 or later. On Windows use `python` if needed.
@@ -55,3 +71,19 @@ python3 suite.py build tools-build suite-packages
 ```
 
 The [gradient fixture](https://github.com/tsotchke/eshkol-fieldbook/blob/motion-linkage/benchmarks/gradient.esk) compares two signs of the same weight. Squared losses agree at all four inputs while the gradients reverse. Run `python3 tests/gradient.py build/native build/gradient-test` to repeat the JIT and compiled checks. This exercises a small scalar model. Full model benchmarks and outside adoption still need independent evidence.
+
+## Independent checks
+
+The [OpenVINS EuRoC trajectory](https://github.com/rpng/open_vins/blob/efe488deb049f7915556e552df3519fe7105f0a0/ov_data/euroc_mav/V2_02_medium.csv) provides a recorded one-axis motion test. Use that file as `V2_02_medium.csv`. The [dataset guide](https://docs.openvins.com/gs-datasets.html) explains the underlying measurements. The CSV itself is not redistributed in this package.
+
+Run the following from the source tree. The trajectory benchmark uses only the native model and Python. The independent check needs NumPy. The separate network fixture needs CPU PyTorch.
+
+```sh
+python3 benchmarks/trajectory.py V2_02_medium.csv tools-build/native results/motion
+python3 tests/trajectory_check.py V2_02_medium.csv results/motion
+python3 tests/network.py build/native results/network
+```
+
+The motion check takes ten positions per one-second window, fits the first eight and scores the last two. Times are relative to the window start and rounded to microseconds. It uses the first observation on or after each 100 ms tick and rejects windows with delays over 15 ms. All 115 windows qualified. Mean absolute errors were 2.18 cm for constant acceleration, 5.68 cm for constant velocity and 6.99 cm for repeating the last position. The acceleration fit won 72 windows and lost 43. These are retrospective results from one axis of one flight.
+
+The network check exports two outputs, a loss and an input gradient for each of four synthetic inputs at float32 and float64 precision. It compares six-decimal exports using an absolute tolerance of 0.000002 for this fixture. It also adds a deliberate 0.01 error to one gradient. This tests whether the comparison would flag a faulty derivative when the forward results still agree.

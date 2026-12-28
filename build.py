@@ -31,12 +31,16 @@ def render(mode, eshkol):
     template = contents('ui/index.html')
     template = template.replace('@@REPEAT_PANEL@@',contents('ui/repeats.html'))
     template = template.replace('@@REPEAT_STYLE@@',contents('ui/repeats.css'))
+    template = template.replace('@@REVIEW_PANEL@@',contents('ui/review.html'))
+    template = template.replace('@@REVIEW_STYLE@@',contents('ui/review.css'))
     points = [[float(n) for n in line.split(',')] for line in
               contents('examples/pontius.csv').splitlines()]
     app = contents('ui/app.js.in')+'\n'+contents('ui/compare.js.in')
+    app = app.replace('@@REVIEW_JS@@',contents('ui/review.js.in'))
     app = app.replace('@@REPEAT_JS@@', contents('ui/repeats.js.in'))
     app = app.replace('@@PROJECT_UI@@', contents('ui/project.js.in'))
     for key, value in {
+        'REVIEW_EXAMPLE':quoted(json.loads(contents('examples/flow.review.json'))),
         'TIMINGS':quoted([contents(f'benchmarks/run{i}.csv') for i in (1,2)]),
         'STARTER':quoted(json.loads(contents('examples/starter.fieldbook.json'))),
         'COMPARE':quoted(contents('src/compare.esk')),
@@ -119,7 +123,7 @@ def main():
     cmp_src.write_text(contents('src/compare-input.esk')+'\n'+contents('src/compare.esk'),encoding='utf-8')
     subprocess.run([args.compiler,'-o',str(comparison),str(cmp_src)],cwd=out,check=True,env=env)
     (dest/'local.html').write_text(render('local',args.eshkol),encoding='utf-8')
-    for name in ['fieldbook.py','comparison.py','projects.py','series.py','stream_check.py','LICENSE']:
+    for name in ['fieldbook.py','comparison.py','projects.py','series.py','stream_check.py','review.py','LICENSE']:
         shutil.copy2(ROOT/name,dest)
     shutil.copytree(ROOT/'examples',dest/'examples',dirs_exist_ok=True)
     if args.mac:

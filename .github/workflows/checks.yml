@@ -198,6 +198,9 @@ jobs:
           python fieldbook/tests/series.py build/native build/series-tests
           python fieldbook/tests/series_browser.py build
           python fieldbook/tests/stream_check.py build/native build/stream-tests
+          python fieldbook/tests/review.py build/native build/review-tests
+          python fieldbook/tests/review_browser.py build build/review-ui
+          python fieldbook/tests/suite_target.py
           python fieldbook/tests/gradient.py build/native build/gradient-tests
       - name: Check experiment replay, lesson downloads and the local agent
         env:
