@@ -4,9 +4,9 @@
 
 The four browser applications share Eshkol code with native programs. **Fieldbook** compares repeated measurements. **Motion** estimates a trajectory. **Linkage** checks targets against a design. **Forecast** lets one author save a question and predictions, and another record what happened. The Python caller and local agent share the native executables.
 
-[Replay the New York Harbor forecasts](https://fieldbook.eshkol.ai/tools/battery/) · [Inspect the readings](studies/battery-20261228/README.md) · [Check your own measurements in Linkage](https://fieldbook.eshkol.ai/tools/linkage#observations)
+[Import a sensor log](https://fieldbook.eshkol.ai/tools/forecast#instrument) · [Read the import guide](SUITE.md#import-an-instrument-log) · [Replay the New York Harbor forecasts](https://fieldbook.eshkol.ai/tools/battery/) · [Inspect the readings](studies/battery-20261228/README.md) · [Check your own measurements in Linkage](https://fieldbook.eshkol.ai/tools/linkage#observations)
 
-[Native previews for macOS, Windows and Linux](SUITE.md#native-previews) · [Offline browser ZIP](https://github.com/tsotchke/eshkol-fieldbook/raw/refs/heads/downloads/previews/forecast-sheet-1/Eshkol-offline.zip) · [Review history](https://fieldbook.eshkol.ai/tools/history/#compare) · [Fieldbook 0.3](https://fieldbook.eshkol.ai/)
+[Native previews for macOS, Windows and Linux](SUITE.md#native-previews) · [Offline browser ZIP](https://github.com/tsotchke/eshkol-fieldbook/raw/refs/heads/downloads/previews/instrument-log-1/Eshkol-offline.zip) · [Review history](https://fieldbook.eshkol.ai/tools/history/#compare) · [Fieldbook 0.3](https://fieldbook.eshkol.ai/)
 
 ## Eshkol Fieldbook
 

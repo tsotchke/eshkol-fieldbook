@@ -79,6 +79,7 @@ def build_web(out,eshkol):
            'readings':(folder/'observations.csv').read_text(encoding='utf8')}
     for ext in ('css','html','js'):
         publication=publication.replace('@@BATCH_'+ext.upper()+'@@',read('ui/prospective.'+ext))
+        publication=publication.replace('@@INSTRUMENT_'+ext.upper()+'@@',read('ui/instrument.'+ext))
     publication=publication.replace('@@STUDY@@',quote(study))
     publication=publication.replace('@@KERNEL@@',quote(model_source('forecast')))
     publication=publication.replace('@@EXAMPLES@@',quote(examples))

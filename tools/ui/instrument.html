@@ -1,0 +1,49 @@
+<details id="instrument">
+<summary>Import a sensor log <span>CSV or TSV · choose columns and units</span></summary>
+<div class="logActions">
+  <button id="pickLog" class="go">Open recording</button><input type="file" hidden id="logFile" accept=".csv,.tsv,.txt,text/csv,text/tab-separated-values">
+  <button id="sampleLog">Try harbor data</button>
+  <label>Separator<select id="delimiter"><option value="auto">Automatic</option><option value="comma">Comma</option><option value="semicolon">Semicolon</option><option value="tab">Tab</option></select></label>
+</div>
+<p id="logStatus" role="status">Use a header and up to 50,000 rows (8 MiB). Choose a numeric clock and a length. The file stays on this device.</p>
+<p id="importError" role="alert" hidden></p>
+<div id="mapping" hidden>
+  <div class="columnGrid">
+    <label>Time column<select id="clockField"></select></label>
+    <label>Time unit<select id="clockUnit"><option value="">Choose unit</option><option value="s">Seconds</option><option value="ms">Milliseconds</option><option value="us">Microseconds</option><option value="ns">Nanoseconds</option></select></label>
+    <label>Position column<select id="lengthField"></select></label>
+    <label>Length unit<select id="lengthUnit"><option value="">Choose unit</option><option value="m">Metres</option><option value="cm">Centimetres</option><option value="mm">Millimetres</option><option value="um">Micrometres</option></select></label>
+  </div>
+  <div class="logRange">
+    <label>First row<input id="firstRow" type="number" min="1" step="1"></label>
+    <label>Rows to use<input id="rowCount" type="number" min="4" max="60" step="1"></label>
+    <button id="previousRows">Earlier</button><button id="nextRows">Later</button>
+  </div>
+  <div id="tracePreview" hidden>
+    <svg id="logChart" viewBox="0 0 600 98" role="img" aria-label="Selected position readings over elapsed time"></svg>
+    <div id="splitNote"></div><div id="rangeSummary"></div><div id="roundSummary"></div>
+  </div>
+  <div class="logActions">
+    <button id="normalized">Save converted CSV</button>
+    <button id="saveMapping">Save settings</button>
+    <button id="openMapping">Load settings</button><input id="mappingFile" type="file" accept=".json" hidden>
+  </div>
+  <small>Settings keep the column names, units, row range and test options. They omit the measurements. Use them with another export from the same instrument.</small>
+  <div class="logChoices">
+    <div>
+      <h3>Check a recording</h3>
+      <p>Fit the earlier rows and score the last few. The readings already exist, so this is a retrospective test.</p>
+      <div class="logRange">
+        <label>Rows to hold out<input id="reserved" type="number" min="1" max="12" step="1" value="2"></label>
+        <label>Allowed error ± m<input id="logTolerance" inputmode="decimal" value="0.02"></label>
+      </div>
+      <button id="backtest" class="go">Test the last readings</button>
+    </div>
+    <div>
+      <h3>Plan a new measurement</h3>
+      <p>Use every selected row as history. Add a question, choose future times and save your predictions before measuring again.</p>
+      <button id="startWithLog">Use as history</button>
+    </div>
+  </div>
+</div>
+</details>

@@ -5,6 +5,13 @@ on:
     paths:
       - ".github/workflows/received-study.yml"
       - "tools/verify_handoff.py"
+      - "tools/build.py"
+      - "tools/ui/forecast.html"
+      - "tools/ui/instrument.*"
+      - "tools/ui/prospective.*"
+      - "tools/instrument.py"
+      - "tools/tests/instrument_browser.py"
+      - "tools/tests/test_instrument.py"
       - "tools/tests/test_handoff.py"
       - "studies/battery-20261228/**"
   workflow_dispatch:
@@ -66,3 +73,20 @@ jobs:
                   package.extractall(dest, filter='data')
       - name: Reproduce both predictions and detect inconsistent files
         run: python tools/tests/test_handoff.py installed replay-cases
+      - name: Convert instrument logs with the portable caller
+        run: python tools/tests/test_instrument.py instrument-cases
+      - uses: actions/checkout@v7
+        with:
+          repository: tsotchke/eshkol
+          ref: 44441fc123d1ad4249f29c615405ec7862439f01
+          path: vm-source
+          persist-credentials: false
+      - name: Open the browser ZIP with an independent native installation
+        env:
+          ESHKOL_CHROMIUM: '1'
+        run: |
+          python -m pip install playwright==1.59.0
+          python -m playwright install chromium
+          python tools/build.py --web-only --out sensor-build --eshkol vm-source
+          python -c "import shutil; shutil.copytree('installed', 'sensor-build/native')"
+          python tools/tests/instrument_browser.py sensor-build instrument-ui

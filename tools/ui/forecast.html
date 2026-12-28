@@ -32,15 +32,18 @@ li{margin-bottom:8px}#error{padding:9px}#ledger{overflow-wrap:anywhere}#engine{c
 [hidden]{display:none!important}
 @media(max-width:780px){main{padding:13px}.grid{grid-template-columns:1fr}section{padding:13px}#read{grid-template-columns:1fr}#read label{margin:4px 0}}
 @@BATCH_CSS@@
+@@INSTRUMENT_CSS@@
 </style></head><body>
 <main>
 <header><strong>∂ Eshkol Forecast</strong><small id="engine" role="status">Starting Eshkol…</small></header>
 <h1>Which reading next?</h1>
 <p id="intro">Make two predictions before you measure. Compare constant velocity with constant acceleration and decide whether your next reading could tell them apart.</p>
 <p><a href="#batch" id="batchLink">Check every prediction with a CSV sheet ↓</a></p>
+@@INSTRUMENT_HTML@@
 <div class="row" id="cases">
 <select id="gallery" aria-label="Starting experiment"><option value="0">Cart · unequal costs</option><option value="1">When both agree</option><option value="2">A surprising reading</option></select>
-<div class="row"><button id="reset">Start example</button><button id="new">New experiment</button><button id="open">Open project or plan</button><input id="file" hidden type="file" accept=".json"></div></div>
+<div class="row"><button id="reset">Start example</button><button id="new">New experiment</button><button id="open">Open project, plan or ZIP</button><input id="file" hidden type="file" accept=".json,.zip"></div></div>
+<p id="recordedNote" hidden>Retrospective test. The readings were already in the recording. The plan date marks when you ran the test.</p>
 <label>Question or instructions<textarea id="question" maxlength="600" rows="2"></textarea></label>
 <p role="alert" id="error" hidden></p>
 <div class="grid">
@@ -183,6 +186,7 @@ function commit(doc,plan=null,sheet=null){
   }));
   $('code').textContent=src;$('exports').hidden=false;draw();
   $('loadHistory').hidden=$('historyHint').hidden=true;
+  $('recordedNote').hidden=!doc.question.startsWith(recordedTag);
   fillBatch(plan);
   $('batchLink').hidden=$('batch').hidden;
   if(report){
@@ -205,6 +209,7 @@ function edit(continuing){
   $('choice').disabled=$('observed').disabled=$('record').disabled=true;
   $('loadHistory').hidden=$('historyHint').hidden=continuing;
   $('batchLink').hidden=true;
+  $('recordedNote').hidden=true;
   fillBatch(null)
 }
 function save(name,content,mime){
@@ -224,6 +229,7 @@ function guarded(f){
   }
 }
 @@BATCH_JS@@
+@@INSTRUMENT_JS@@
 $('reset').onclick=guarded(()=>commit(copy(examples[Number($('gallery').value)])));
 $('new').onclick=guarded(()=>edit(false));
 $('plan').onclick=guarded(()=>{
@@ -242,6 +248,12 @@ $('choice').onchange=draw;
 $('open').onclick=()=>$('file').click();
 $('file').onchange=guarded(async ticket=>{
   const f=$('file').files[0];$('file').value='';if(!f)return;
+  if(f.name.toLowerCase().endsWith('.zip')){
+    demand(f.size<=270022,'Forecast ZIP exceeds the four-file limit.');
+    const files=await unpackStudy(await f.arrayBuffer());
+    if(ticket===serial)checkPacket(files);
+    return
+  }
   demand(f.size<=65536,'Project exceeds 64 KiB.');
   const s=new TextDecoder('utf-8',{fatal:true}).decode(await f.arrayBuffer());
   if(ticket===serial)openDocument(safe(s))
@@ -256,6 +268,7 @@ function bytes(s){return Uint8Array.from(atob(s),x=>x.charCodeAt(0))}
     vm=await EshkolVM({wasmBinary:bytes('@@WASM@@'),eshkolModulePackBytes:bytes('@@MODULES@@'),stdout:v=>stdout.push(v),stderr:v=>stderr.push(v)});
     vm.ccall('repl_init',null,[],[]);
     openDocument(safe($('initial').textContent));$('engine').textContent='Eshkol WebAssembly · offline';
+    if(location.hash==='#instrument'){$('instrument').open=true;$('instrument').scrollIntoView()}
     if(location.hash==='#batch'&&!$('batch').hidden)$('batch').scrollIntoView()
   }catch(e){$('error').hidden=false;$('error').textContent=e.message;$('engine').textContent='Could not open experiment'}
 })();

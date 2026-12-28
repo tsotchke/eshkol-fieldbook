@@ -1,6 +1,6 @@
 # Eshkol experiments and tools
 
-[Open the browser tools](https://fieldbook.eshkol.ai/tools/) · [Download all four offline](https://github.com/tsotchke/eshkol-fieldbook/raw/refs/heads/downloads/previews/forecast-sheet-1/Eshkol-offline.zip) · [Verify the browser ZIP](https://github.com/tsotchke/eshkol-fieldbook/blob/downloads/previews/forecast-sheet-1/SHA256SUMS) · [Download the water level study](https://github.com/tsotchke/eshkol-fieldbook/raw/refs/heads/downloads/previews/7b0106a/Battery-study.zip)
+[Open the browser tools](https://fieldbook.eshkol.ai/tools/) · [Download all four offline](https://github.com/tsotchke/eshkol-fieldbook/raw/refs/heads/downloads/previews/instrument-log-1/Eshkol-offline.zip) · [Verify the browser ZIP](https://github.com/tsotchke/eshkol-fieldbook/blob/downloads/previews/instrument-log-1/SHA256SUMS) · [Download the water level study](https://github.com/tsotchke/eshkol-fieldbook/raw/refs/heads/downloads/previews/7b0106a/Battery-study.zip)
 
 ## Native previews
 
@@ -67,6 +67,43 @@ python3 measured.py examples/measured.csv --limit 1 --uncertainty 0.1
 
 The example is synthetic. One row needs review and one more is inconclusive. The CLI returns 1 when at least one row is outside, 3 when there is uncertainty but no definite miss, 0 when all pass, and 2 on invalid input.
 
+## Import an instrument log
+
+[Open the importer](https://fieldbook.eshkol.ai/tools/forecast#instrument) · [Download the Python converter](https://raw.githubusercontent.com/tsotchke/eshkol-fieldbook/motion-linkage/tools/instrument.py)
+
+A sensor recorded position in millimetres and time in milliseconds. You want to know how far off a prediction would have been five readings later. Choose **Try harbor data** to practice with recorded water levels in those units, or **Open recording** to start with your own file.
+
+1. Pick the clock and position columns. Check both units. Row 1 is the first reading after the header.
+2. Choose a run of up to 60 readings. The clock starts at zero on the first selected row. The graph shows which readings will be held out in orange.
+3. Enter **5** in **Rows to hold out**. You need at least nine readings for this example. Choose **Test the last readings**. Each prediction uses the same earlier rows. The date on this retrospective test is when you ran it.
+4. Save the **data ZIP**. Your colleague can open it in Forecast with **Open project, plan or ZIP**. Eshkol reruns the predictions and checks the four files. For a second calculation with Motion, use the [native checker](#check-someone-elses-files).
+
+To measure something new, choose **Use as history** instead. All selected readings become the starting data. Choose later times in seconds from the same zero point. Give someone a copy of the plan before you collect the new readings.
+
+**Save settings** remembers the column names, units, row range, held-out count and error limit. On another recording, choose **Open recording**, then **Load settings**. Check the preview before running the test.
+
+### What the importer accepts
+
+Use UTF-8 text with a header and comma, semicolon or tab separators. Each record needs one line and the same number of fields. Quoted headers and doubled quotes are supported. Use plain numbers with a decimal point when needed. The clock must be numeric. The limits are 8 MiB, 50,000 data rows and 64 columns per file.
+
+The importer subtracts the first clock value before rounding elapsed seconds and metres to six decimal places. Halfway values round to the nearest even digit. A nanosecond clock can produce two readings in the same microsecond. The importer flags the row if times coincide or go backwards. No rows are silently dropped.
+
+### Repeat the conversion from a terminal
+
+Save the browser settings and run the converter with Python 3.10 or later. The script writes a two-column CSV and sends the clock origin and rounding counts to standard error. Choose a new output name each time.
+
+~~~sh
+python3 instrument.py recording.csv --settings instrument-settings.json > motion-input.csv
+~~~
+
+For a file with columns named **clock_ms** and **height_mm**, you can also specify the units and range directly.
+
+~~~sh
+python3 instrument.py recording.csv --time clock_ms --time-unit ms --position height_mm --position-unit mm --start 1 --count 14 > motion-input.csv
+~~~
+
+Open **motion-input.csv** in Motion, or use the [native suite](#native-previews). Select the same number of held-out readings to compare errors.
+
 ## Test a forecast before the readings arrive
 
 [Open Forecast](https://fieldbook.eshkol.ai/tools/forecast#batch) or open **forecast.html** from the latest browser preview. Choose **Try the harbor readings** to check two water levels we predicted before the station reported them. [See the dated plan and measurements](https://github.com/tsotchke/eshkol-fieldbook/tree/9e289ca7cd62fe9c18a479d5d7819aa241691fec/studies/battery-20261228).
@@ -95,7 +132,7 @@ python3 verify_handoff.py /path/to/native harbor-data
 
 You should see **reproduced**, with 12 training rows and 2 scored rows. The checker reruns Forecast, compares each score, then runs Motion on the full trace with the final two rows held out. Both use the same fitting code. Reproduction says nothing about who recorded the data, when the plan was published or how well the models predict the next tide.
 
-To try it on your own work, use **Save plan**, **Filled CSV**, **Full trace CSV** and **Scores JSON**. Put **plan.json**, **observations.csv**, **trace.csv** and **scores.json** in one folder. Make sure you send the filled sheet, since your browser may have renamed it to avoid replacing the blank one. Motion accepts 60 rows in total.
+For your own experiment, choose **Save data ZIP** after scoring. Extract it into a new folder before running the checker. It contains **plan.json**, **observations.csv**, **trace.csv** and **scores.json**. The receiver accepts up to 60 rows including held-out readings.
 
 Exit 0 means the calculations agree. Exit 1 means the files or calculated results disagree. Exit 2 means the checker couldn’t complete the comparison. A large prediction error can still reproduce.
 

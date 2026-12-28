@@ -62,6 +62,7 @@ function scoreSheet(plan,steps,text){
 }
 function clearReport(){
   scored=null;
+  $('packetCheck').hidden=true;
   $('studyNote').hidden=true;
   if(frozen&&$('ledger').lastElementChild)
     $('ledger').lastElementChild.textContent='Round '+entries.length+' · Waiting for a complete sheet.';
@@ -102,6 +103,9 @@ function presentReport(report){
     return row
   }));
   const n=rows.length, count=entries.at(-1).trace.length+n;
+  $('testBanner').hidden=!frozen.project.question.startsWith(recordedTag);
+  $('returnToLog').hidden=$('testBanner').hidden||!logTable;
+  $('packet').hidden=$('packetNote').hidden=count>60;
   $('traceHint').textContent=count<=60
     ? 'For a second check, open the full trace in Motion and hold out the last '+n+(n===1?' reading.':' readings.')
     : 'The full trace contains '+count+' readings. Motion can check up to 60. The CSV still includes every reading.';
@@ -173,11 +177,12 @@ $('scoreAll').onclick=batchAction(()=>{
   presentReport(scoreSheet(frozen,entries,text))
 });
 $('filled').onclick=batchAction(()=>save('observations.csv',completedCSV(),'text/csv'));
-$('traceCSV').onclick=batchAction(()=>{
+function fullTrace(){
   demand(scored,'Score the readings first.');
   const trace=[...entries.at(-1).trace,...scored.rows.map(r=>[r.target_time_s,r.observed_m])];
-  save('trace.csv',sheetHeader+'\n'+csv(trace)+'\n','text/csv')
-});
+  return sheetHeader+'\n'+csv(trace)+'\n'
+}
+$('traceCSV').onclick=batchAction(()=>save('trace.csv',fullTrace(),'text/csv'));
 $('scoreReport').onclick=batchAction(()=>{
   demand(scored,'Score the readings first.');
   save('scores.json',JSON.stringify(scored,null,2)+'\n','application/json')

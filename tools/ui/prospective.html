@@ -29,6 +29,8 @@
     </div>
   </div>
   <div id="batchResult" hidden>
+    <p id="packetCheck" class="outcome" role="status" hidden>All four files agree. Eshkol reproduced the predictions and scores. This check cannot establish when the predictions were made.</p>
+    <p id="testBanner" hidden>Retrospective test on recorded readings</p>
     <h3 id="batchSummary" role="status"></h3>
     <div id="means"></div>
     <div class="scroll" role="region" aria-label="Prediction errors by time" tabindex="0">
@@ -39,12 +41,15 @@
       </table>
     </div>
     <div class="actions">
-      <button id="sendReplay" class="go">Save offline replay</button>
+      <button id="returnToLog" hidden>Back to recording</button>
+      <button id="packet" class="go">Save data ZIP</button>
+      <button id="sendReplay">Save offline replay</button>
       <button id="filled">Filled CSV</button>
       <button id="traceCSV">Full trace CSV</button>
       <button id="scoreReport">Scores JSON</button>
     </div>
     <p id="traceHint"></p>
+    <small id="packetNote">The ZIP contains the plan, observations, full trace and scores. Only the selected measurements and the question travel with it.</small>
     <small>The replay contains the question, plan and readings. It recalculates the scores when opened. Share it only with people who may see the data.</small>
   </div>
 </section>
