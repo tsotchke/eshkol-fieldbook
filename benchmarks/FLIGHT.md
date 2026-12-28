@@ -16,6 +16,27 @@ Five centimetres is an illustrative limit for the exercise. It is not an operati
 
 To test a different limit, select an existing model. Change **Absolute limit**, run the comparison and record the revision with a distinct name and a reason. Look at the two checks with the earlier data and the earlier limits. Save a new copy so you can compare it with the original.
 
+## Check one part of the original recording
+
+[Open the importer](https://fieldbook.eshkol.ai/tools/forecast#instrument) · [Get the original CSV](https://raw.githubusercontent.com/rpng/open_vins/efe488deb049f7915556e552df3519fe7105f0a0/ov_data/euroc_mav/V2_02_medium.csv) · [Save the column settings](https://github.com/tsotchke/eshkol-fieldbook/raw/refs/heads/downloads/previews/instrument-log-1/flight-settings.json)
+
+How well can you predict the next five positions from the 37 you already have? Try this short check on the original x coordinate. It uses 42 consecutive readings. The longer study above samples the flight at wider intervals.
+
+1. Choose **Open recording** and select **V2_02_medium.csv**. Keep the original timestamps. Their values are too large for many spreadsheets to store exactly.
+2. Choose **Load settings** and select **flight-settings.json**. Check that the clock reads nanoseconds and the position column reads **p_RS_R_x [m]**.
+3. The preview should show rows 2751–2792, with the last five in orange. Choose **Test the last readings**.
+4. Choose **Save data ZIP**. A colleague can open the ZIP in Forecast or [run the native checker](../SUITE.md#check-someone-elses-files).
+
+For this 0.205-second interval, the mean absolute errors were 3.638 mm for the linear fit, 0.178 mm for the quadratic fit and 9.309 mm for repeating the last position. This is a retrospective check on one interval. Choose **Back to recording**, then **Later** to try another stretch.
+
+You can repeat the conversion with [instrument.py](https://raw.githubusercontent.com/tsotchke/eshkol-fieldbook/efeb2130132c04481b8690a9b226743cfa31cd07/tools/instrument.py) and Python 3.10 or later.
+
+~~~sh
+python3 instrument.py V2_02_medium.csv --settings flight-settings.json > window.csv
+~~~
+
+Import **window.csv** in Motion and hold out five readings. Motion should return the same two fitted errors.
+
 ## Reproduce the study
 
 We used the x-coordinate of the [EuRoC MAV V2_02_medium reference trajectory maintained by OpenVINS](https://github.com/rpng/open_vins/blob/efe488deb049f7915556e552df3519fe7105f0a0/ov_data/euroc_mav/V2_02_medium.csv). The [OpenVINS guide](https://docs.openvins.com/gs-datasets.html) describes the dataset. No raw flight track is included here. This is a retrospective test on one flight and one axis.
