@@ -6,6 +6,7 @@ import csv
 import json
 import math
 import re
+import shutil
 import subprocess
 import tempfile
 from pathlib import Path
@@ -86,8 +87,12 @@ def run(targets: list[tuple[float, float]], lengths: list[float], error: float,
     directory = Path(tempfile.mkdtemp(dir=work, prefix="stock-")).resolve()
     source = directory / "stock-input.esk"
     source.write_text(text, encoding="utf-8")
-    completed = subprocess.run(["eshkol-run", "-r", str(source)], cwd=directory, text=True,
-                               capture_output=True, timeout=60, check=True)
+    executable = shutil.which("eshkol-run")
+    if not executable:
+        raise InputError("install eshkol-run to run the native model")
+    completed = subprocess.run([str(Path(executable).resolve()), "-r", str(source)], cwd=directory,
+                               stdin=subprocess.DEVNULL, text=True, capture_output=True,
+                               timeout=180, check=True)
     doc = json.loads(completed.stdout)
     if (doc.get("schema") != "eshkol.stock/1" or doc.get("status") not in ("feasible", "infeasible")
             or doc["pair_count"] != len(lengths) * (len(lengths)+1) // 2

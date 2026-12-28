@@ -1,6 +1,6 @@
 # Eshkol Workshop and Stock
 
-[Open Workshop](https://fieldbook.eshkol.ai/tools/workshop) · [Open Stock](https://fieldbook.eshkol.ai/tools/stock) · [Browse the study library](https://fieldbook.eshkol.ai/tools/library/) · [Get the offline kit](https://github.com/tsotchke/eshkol-fieldbook/raw/refs/heads/downloads/previews/workshop-1/Workshop-Stock.zip) · [Download the Python wheel](https://github.com/tsotchke/eshkol-fieldbook/raw/refs/heads/downloads/previews/workshop-1/eshkol_workshop-0.1.0-py3-none-any.whl) · [Verify your downloads](https://github.com/tsotchke/eshkol-fieldbook/blob/downloads/previews/workshop-1/SHA256SUMS)
+[Open Workshop](https://fieldbook.eshkol.ai/tools/workshop) · [Open Stock](https://fieldbook.eshkol.ai/tools/stock) · [Browse the study library](https://fieldbook.eshkol.ai/tools/library/) · [Get the offline kit](https://github.com/tsotchke/eshkol-fieldbook/raw/refs/heads/downloads/previews/workshop-1-1/Workshop-Stock.zip) · [Download the Python wheel](https://github.com/tsotchke/eshkol-fieldbook/raw/refs/heads/downloads/previews/workshop-1-1/eshkol_workshop-0.1.1-py3-none-any.whl) · [Verify your downloads](https://github.com/tsotchke/eshkol-fieldbook/blob/downloads/previews/workshop-1-1/SHA256SUMS)
 
 ## Can a new rule predict the next reading?
 
@@ -42,7 +42,7 @@ For a low-rate stream add **--study library/monitor.json** to score every accept
 
 ## Run the SDK and agent
 
-Install [eshkol-run](https://github.com/tsotchke/eshkol) for native calculations. Python examples below use the extracted kit. Use **python** instead of **python3** where appropriate. All generated files need fresh names.
+Install [eshkol-run](https://github.com/tsotchke/eshkol) 1.4.0 or later for native calculations. Older versions can print fewer digits. On a slow installation, each native evaluation has a three-minute limit. Python examples below use the extracted kit. Use **python** instead of **python3** where appropriate. All generated files need fresh names.
 
 ~~~sh
 python3 workshop.py library/revise.json --source latest.esk --lesson lesson.html --work evidence
@@ -55,7 +55,7 @@ The last command exercises a finite experiment policy. It ranks unmeasured candi
 To use a separate Python project or Jupyter notebook, install the downloaded wheel locally. It includes both browser pages, model sources and study files.
 
 ~~~sh
-python3 -m pip install ./eshkol_workshop-0.1.0-py3-none-any.whl
+python3 -m pip install ./eshkol_workshop-0.1.1-py3-none-any.whl
 ~~~
 
 ~~~python

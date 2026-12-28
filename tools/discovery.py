@@ -78,7 +78,7 @@ def main():
         if args.save:
             workshop.write(args.save, json.dumps(result["study"], indent=2) + "\n")
         print(json.dumps(result, allow_nan=False))
-    except (ValueError, OSError, RecursionError, subprocess.SubprocessError) as exc:
+    except (ValueError, OSError, RuntimeError, RecursionError, subprocess.SubprocessError) as exc:
         print(json.dumps({"status": "invalid", "error": str(exc)}))
         return 2
     return 0

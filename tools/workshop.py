@@ -8,6 +8,7 @@ import json
 import math
 from pathlib import Path
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -167,12 +168,18 @@ def replay(project, *, work=None, executable="eshkol-run"):
     if work is not None:
         Path(work).mkdir(exist_ok=True, parents=True)
     directory = Path(tempfile.mkdtemp(dir=work, prefix="workshop-")).resolve()
+    runner = shutil.which(str(executable))
+    require(runner, "install eshkol-run or pass the path to the executable")
+    runner = str(Path(runner).resolve())
     outputs = []
     for i, ed in enumerate(project["editions"]):
         f = directory / f"edition-{i+1}.esk"
         f.write_text(program(project, i), encoding="utf-8")
-        done = subprocess.run([executable, "-r", str(f)], stdin=subprocess.DEVNULL,
-                              capture_output=True, cwd=directory, timeout=45)
+        try:
+            done = subprocess.run([runner, "-r", str(f)], stdin=subprocess.DEVNULL,
+                                  capture_output=True, cwd=directory, timeout=180)
+        except subprocess.TimeoutExpired as exc:
+            raise RuntimeError(f"edition {i+1} timed out after 180 seconds. Source retained at {f}") from exc
         require(done.returncode == 0, "Eshkol runtime error on edition " + str(i+1))
         reply = json.loads(done.stdout)
         require(reply.get("schema") == "eshkol.workshop-score/1" and reply.get("status") == "ok",
@@ -242,7 +249,7 @@ def main(argv=None):
             write(args.save, json.dumps(project, ensure_ascii=False, indent=2) + "\n")
         print(json.dumps(result, allow_nan=False))
         return 0
-    except (ValueError, OSError, csv.Error, RecursionError, subprocess.SubprocessError, KeyError,
+    except (ValueError, OSError, RuntimeError, csv.Error, RecursionError, subprocess.SubprocessError, KeyError,
             AttributeError, TypeError, OverflowError) as exc:
         print(json.dumps({"status": "invalid", "error": str(exc)}))
         return 2
