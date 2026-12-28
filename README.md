@@ -1,12 +1,16 @@
 # Eshkol Fieldbook
 
+[**Review a model change**](https://fieldbook.eshkol.ai/tools/review) · [**Estimate a coasting rate**](https://fieldbook.eshkol.ai/tools/coast) · [**Import a sensor log**](https://fieldbook.eshkol.ai/tools/forecast#instrument) · [**All tools**](https://fieldbook.eshkol.ai/tools/)
+
+A model’s loss can stay the same even when a gradient changes. Open Review, find the changed row, then edit the Eshkol rule and rerun the check. [Download the offline kit](https://github.com/tsotchke/eshkol-fieldbook/raw/refs/heads/downloads/previews/review-coast-1/Review-Coast.zip) or [use the command line](https://github.com/tsotchke/eshkol-fieldbook/blob/motion-linkage/LAB.md#run-the-check-in-a-pull-request).
+
 **[Try a recorded flight](https://fieldbook.eshkol.ai/tools/flight/)** · [All browser tools](https://fieldbook.eshkol.ai/tools/) · [Review history](https://fieldbook.eshkol.ai/tools/history/#compare) · [Source and replay instructions](https://github.com/tsotchke/eshkol-fieldbook/blob/motion-linkage/benchmarks/FLIGHT.md)
 
 Which model would you use to predict the next two positions? The flight study checks 115 one-second windows from a recorded trajectory. Change the error limit and see how often each model misses it. The calculation runs in your browser.
 
 At x = 5, a reading fell from **4.50 to 4.39**. Is that a bug, noise, or a change worth chasing?
 
-[**Open Fieldbook in your browser**](https://tsotchke.github.io/eshkol-fieldbook/) · [**Download the offline browser app**](https://github.com/tsotchke/eshkol-fieldbook/raw/refs/heads/downloads/Fieldbook-browser.zip) · [Check the download](https://github.com/tsotchke/eshkol-fieldbook/blob/downloads/SHA256SUMS) · [Build from source](#build-from-source)
+[**Open Fieldbook in your browser**](https://tsotchke.github.io/eshkol-fieldbook/) · [**Download the offline browser app**](https://github.com/tsotchke/eshkol-fieldbook/raw/refs/heads/downloads/previews/review-coast-1/Fieldbook-browser.zip) · [Check the download](https://github.com/tsotchke/eshkol-fieldbook/blob/downloads/previews/review-coast-1/SHA256SUMS) · [Build from source](#build-from-source)
 
 Choose **Compare revisions** in the browser. No installation is needed. Once the page opens you can disconnect. If you downloaded the ZIP, unzip it and open **Fieldbook.html**.
 
@@ -54,7 +58,7 @@ Everything you see comes from two programs, [calibration](src/model.esk) and [co
 
 ## Run the native package
 
-For scripting and CI, use a [native package from the downloads branch](https://github.com/tsotchke/eshkol-fieldbook/tree/downloads). It gives you Python command-line tools and the same local interface, backed by two compiled Eshkol programs. Most people can start with the [browser ZIP](https://github.com/tsotchke/eshkol-fieldbook/raw/refs/heads/downloads/Fieldbook-browser.zip) and run it offline.
+For scripting and CI, use a [native package from the downloads branch](https://github.com/tsotchke/eshkol-fieldbook/tree/downloads). It gives you Python command-line tools and the same local interface, backed by two compiled Eshkol programs. Most people can start with the [browser ZIP](https://github.com/tsotchke/eshkol-fieldbook/raw/refs/heads/downloads/previews/review-coast-1/Fieldbook-browser.zip) and run it offline.
 
 The [build checks](https://github.com/tsotchke/eshkol-fieldbook/actions/workflows/checks.yml) target x64 and ARM64 on macOS, Linux and Windows. Each passing job uploads its tested package. Use the downloads branch for checked builds and select the archive that matches your processor. The Mac app is a separate ZIP. A target listed in CI may still be under development. Check the job result before relying on a build.
 
