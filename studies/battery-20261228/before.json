@@ -1,0 +1,70 @@
+{
+  "schema": "eshkol.experiment/1",
+  "question": "What preliminary water level will NOAA station 8518750 report at 04:18 and 04:24 UTC on 2026-12-28? Time in seconds since 02:54 UTC, height in metres relative to MLLW.",
+  "history": [
+    [
+      0,
+      1.415
+    ],
+    [
+      360,
+      1.428
+    ],
+    [
+      720,
+      1.469
+    ],
+    [
+      1080,
+      1.494
+    ],
+    [
+      1440,
+      1.518
+    ],
+    [
+      1800,
+      1.54
+    ],
+    [
+      2160,
+      1.537
+    ],
+    [
+      2520,
+      1.568
+    ],
+    [
+      2880,
+      1.599
+    ],
+    [
+      3240,
+      1.619
+    ],
+    [
+      3600,
+      1.622
+    ],
+    [
+      3960,
+      1.638
+    ]
+  ],
+  "rounds": [
+    {
+      "offers": [
+        [
+          5040,
+          1
+        ],
+        [
+          5400,
+          1
+        ]
+      ],
+      "tolerance_m": 0.02,
+      "observation": null
+    }
+  ]
+}

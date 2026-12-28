@@ -1,0 +1,42 @@
+{
+  "created_utc": "2026-12-28T04:09:11.355091+00:00",
+  "station": "8518750",
+  "source": "https://api.tidesandcurrents.noaa.gov/api/prod/datagetter?product=water_level&begin_date=20261228%2002:54&end_date=20261228%2004:06&station=8518750&datum=MLLW&time_zone=gmt&units=metric&format=json&application=EshkolFieldbook",
+  "input_sha256": "3630ad2d7c89226a21af3b0b17c89075857a75a97392cf6425fd3728eac30bcd",
+  "quality_flags": [
+    "1,0,0,0",
+    "0,0,0,0",
+    "1,0,0,0",
+    "1,0,0,0",
+    "1,0,0,0",
+    "1,0,0,0",
+    "1,0,0,0",
+    "0,0,0,0",
+    "1,0,0,0",
+    "1,0,0,0",
+    "0,0,0,0",
+    "1,0,0,0"
+  ],
+  "sigma_m": [
+    "0.068",
+    "0.04",
+    "0.02",
+    "0.014",
+    "0.015",
+    "0.015",
+    "0.021",
+    "0.027",
+    "0.013",
+    "0.013",
+    "0.063",
+    "0.028"
+  ],
+  "targets_utc": [
+    "2026-12-28 04:18",
+    "2026-12-28 04:24"
+  ],
+  "training_end_utc": "2026-12-28 04:00",
+  "persistence_m": 1.638,
+  "evaluation": "Score both targets separately from this frozen fit against the first retrieved numeric observations. Compare absolute errors and mean absolute errors including last value carried forward. Flag any F/R/L failures. Do not replace missing targets. The two-centimetre allowance is illustrative.",
+  "model_revision": "ecf7b84d6665323019c0f039df023efa5cd984b0"
+}
