@@ -1,0 +1,372 @@
+{
+  "schema": "fieldbook.transfer/1",
+  "overall": {
+    "windows": 36,
+    "original_mean_m": 0.01639738410385155,
+    "revised_mean_m": 0.014886868724761495,
+    "original_over_5cm": 3,
+    "revised_over_5cm": 3,
+    "improved": 6,
+    "worse": 2,
+    "tied": 28
+  },
+  "per_file": {
+    "V1_01_easy.csv": {
+      "windows": 12,
+      "original_mean_m": 0.007221429067460271,
+      "revised_mean_m": 0.008056617559523764,
+      "original_over_5cm": 0,
+      "revised_over_5cm": 0,
+      "improved": 1,
+      "worse": 1,
+      "tied": 10
+    },
+    "V1_02_medium.csv": {
+      "windows": 12,
+      "original_mean_m": 0.007492485644887994,
+      "revised_mean_m": 0.0069507440711098776,
+      "original_over_5cm": 0,
+      "revised_over_5cm": 0,
+      "improved": 1,
+      "worse": 0,
+      "tied": 11
+    },
+    "V1_03_difficult.csv": {
+      "windows": 12,
+      "original_mean_m": 0.03447823759920639,
+      "revised_mean_m": 0.02965324454365084,
+      "original_over_5cm": 3,
+      "revised_over_5cm": 3,
+      "improved": 4,
+      "worse": 1,
+      "tied": 7
+    }
+  },
+  "missing": [],
+  "windows": [
+    {
+      "file": "V1_01_easy.csv",
+      "second": 0,
+      "readings_per_method": 8,
+      "choice": "quadratic",
+      "original_mae_m": 0.0005248690476189477,
+      "revised_mae_m": 0.0005248690476189477,
+      "linear_mae_m": 0.0005444166666667694
+    },
+    {
+      "file": "V1_01_easy.csv",
+      "second": 12,
+      "readings_per_method": 8,
+      "choice": "quadratic",
+      "original_mae_m": 0.005186916666667041,
+      "revised_mae_m": 0.005186916666667041,
+      "linear_mae_m": 0.01482405952380994
+    },
+    {
+      "file": "V1_01_easy.csv",
+      "second": 25,
+      "readings_per_method": 8,
+      "choice": "quadratic",
+      "original_mae_m": 0.009421172619047735,
+      "revised_mae_m": 0.009421172619047735,
+      "linear_mae_m": 0.033647041666666655
+    },
+    {
+      "file": "V1_01_easy.csv",
+      "second": 38,
+      "readings_per_method": 8,
+      "choice": "linear",
+      "original_mae_m": 0.02397055952380933,
+      "revised_mae_m": 0.034394845238095106,
+      "linear_mae_m": 0.034394845238095106
+    },
+    {
+      "file": "V1_01_easy.csv",
+      "second": 51,
+      "readings_per_method": 8,
+      "choice": "quadratic",
+      "original_mae_m": 0.011519630952380955,
+      "revised_mae_m": 0.011519630952380955,
+      "linear_mae_m": 0.04189367857142856
+    },
+    {
+      "file": "V1_01_easy.csv",
+      "second": 64,
+      "readings_per_method": 8,
+      "choice": "quadratic",
+      "original_mae_m": 0.003250142857142535,
+      "revised_mae_m": 0.003250142857142535,
+      "linear_mae_m": 0.012081761904762178
+    },
+    {
+      "file": "V1_01_easy.csv",
+      "second": 77,
+      "readings_per_method": 8,
+      "choice": "quadratic",
+      "original_mae_m": 0.004654898809523633,
+      "revised_mae_m": 0.004654898809523633,
+      "linear_mae_m": 0.03271426785714293
+    },
+    {
+      "file": "V1_01_easy.csv",
+      "second": 90,
+      "readings_per_method": 8,
+      "choice": "quadratic",
+      "original_mae_m": 0.009624994047619018,
+      "revised_mae_m": 0.009624994047619018,
+      "linear_mae_m": 0.012901315476190556
+    },
+    {
+      "file": "V1_01_easy.csv",
+      "second": 103,
+      "readings_per_method": 8,
+      "choice": "quadratic",
+      "original_mae_m": 0.004782708333333274,
+      "revised_mae_m": 0.004782708333333274,
+      "linear_mae_m": 0.028209077380952352
+    },
+    {
+      "file": "V1_01_easy.csv",
+      "second": 116,
+      "readings_per_method": 8,
+      "choice": "quadratic",
+      "original_mae_m": 0.007664267857142748,
+      "revised_mae_m": 0.007664267857142748,
+      "linear_mae_m": 0.05468894642857147
+    },
+    {
+      "file": "V1_01_easy.csv",
+      "second": 129,
+      "readings_per_method": 8,
+      "choice": "quadratic",
+      "original_mae_m": 0.005498255952380848,
+      "revised_mae_m": 0.005498255952380848,
+      "linear_mae_m": 0.06369885119047625
+    },
+    {
+      "file": "V1_01_easy.csv",
+      "second": 142,
+      "readings_per_method": 8,
+      "choice": "linear",
+      "original_mae_m": 0.0005587321428571768,
+      "revised_mae_m": 0.00015670833333333856,
+      "linear_mae_m": 0.00015670833333333856
+    },
+    {
+      "file": "V1_02_medium.csv",
+      "second": 0,
+      "readings_per_method": 8,
+      "choice": "quadratic",
+      "original_mae_m": 0.0007761022414087271,
+      "revised_mae_m": 0.0007761022414087271,
+      "linear_mae_m": 0.0002686315571497899
+    },
+    {
+      "file": "V1_02_medium.csv",
+      "second": 7,
+      "readings_per_method": 8,
+      "choice": "quadratic",
+      "original_mae_m": 0.001745996971400765,
+      "revised_mae_m": 0.001745996971400765,
+      "linear_mae_m": 0.05007933947786858
+    },
+    {
+      "file": "V1_02_medium.csv",
+      "second": 14,
+      "readings_per_method": 8,
+      "choice": "quadratic",
+      "original_mae_m": 0.00764139139905791,
+      "revised_mae_m": 0.00764139139905791,
+      "linear_mae_m": 0.029856382808859952
+    },
+    {
+      "file": "V1_02_medium.csv",
+      "second": 22,
+      "readings_per_method": 8,
+      "choice": "quadratic",
+      "original_mae_m": 0.01732940122150428,
+      "revised_mae_m": 0.01732940122150428,
+      "linear_mae_m": 0.11508277432237557
+    },
+    {
+      "file": "V1_02_medium.csv",
+      "second": 29,
+      "readings_per_method": 8,
+      "choice": "quadratic",
+      "original_mae_m": 0.0038946222354858118,
+      "revised_mae_m": 0.0038946222354858118,
+      "linear_mae_m": 0.1399759499611729
+    },
+    {
+      "file": "V1_02_medium.csv",
+      "second": 37,
+      "readings_per_method": 8,
+      "choice": "quadratic",
+      "original_mae_m": 0.02499015671639504,
+      "revised_mae_m": 0.02499015671639504,
+      "linear_mae_m": 0.11971351762378446
+    },
+    {
+      "file": "V1_02_medium.csv",
+      "second": 44,
+      "readings_per_method": 8,
+      "choice": "linear",
+      "original_mae_m": 0.01150845323951416,
+      "revised_mae_m": 0.005007554354176769,
+      "linear_mae_m": 0.005007554354176769
+    },
+    {
+      "file": "V1_02_medium.csv",
+      "second": 52,
+      "readings_per_method": 8,
+      "choice": "quadratic",
+      "original_mae_m": 0.0018789018968143334,
+      "revised_mae_m": 0.0018789018968143334,
+      "linear_mae_m": 0.03452646780682614
+    },
+    {
+      "file": "V1_02_medium.csv",
+      "second": 59,
+      "readings_per_method": 8,
+      "choice": "quadratic",
+      "original_mae_m": 0.004291165997530211,
+      "revised_mae_m": 0.004291165997530211,
+      "linear_mae_m": 0.09398816523684528
+    },
+    {
+      "file": "V1_02_medium.csv",
+      "second": 67,
+      "readings_per_method": 8,
+      "choice": "quadratic",
+      "original_mae_m": 0.0019940572907363174,
+      "revised_mae_m": 0.0019940572907363174,
+      "linear_mae_m": 0.19651659998151094
+    },
+    {
+      "file": "V1_02_medium.csv",
+      "second": 74,
+      "readings_per_method": 8,
+      "choice": "quadratic",
+      "original_mae_m": 0.008068745779906905,
+      "revised_mae_m": 0.008068745779906905,
+      "linear_mae_m": 0.04057919187959924
+    },
+    {
+      "file": "V1_02_medium.csv",
+      "second": 82,
+      "readings_per_method": 8,
+      "choice": "quadratic",
+      "original_mae_m": 0.005790832748901464,
+      "revised_mae_m": 0.005790832748901464,
+      "linear_mae_m": 0.012144877772436447
+    },
+    {
+      "file": "V1_03_difficult.csv",
+      "second": 0,
+      "readings_per_method": 8,
+      "choice": "linear",
+      "original_mae_m": 0.00051782142857143,
+      "revised_mae_m": 0.00019646428571429286,
+      "linear_mae_m": 0.00019646428571429286
+    },
+    {
+      "file": "V1_03_difficult.csv",
+      "second": 9,
+      "readings_per_method": 8,
+      "choice": "quadratic",
+      "original_mae_m": 0.014400613095238213,
+      "revised_mae_m": 0.014400613095238213,
+      "linear_mae_m": 0.0043943035714286705
+    },
+    {
+      "file": "V1_03_difficult.csv",
+      "second": 18,
+      "readings_per_method": 8,
+      "choice": "linear",
+      "original_mae_m": 0.021806738095238226,
+      "revised_mae_m": 0.011527690476190594,
+      "linear_mae_m": 0.011527690476190594
+    },
+    {
+      "file": "V1_03_difficult.csv",
+      "second": 28,
+      "readings_per_method": 8,
+      "choice": "quadratic",
+      "original_mae_m": 0.028733202380952116,
+      "revised_mae_m": 0.028733202380952116,
+      "linear_mae_m": 0.08753129761904743
+    },
+    {
+      "file": "V1_03_difficult.csv",
+      "second": 37,
+      "readings_per_method": 8,
+      "choice": "quadratic",
+      "original_mae_m": 0.013381386904761927,
+      "revised_mae_m": 0.013381386904761927,
+      "linear_mae_m": 0.006522541666666548
+    },
+    {
+      "file": "V1_03_difficult.csv",
+      "second": 46,
+      "readings_per_method": 8,
+      "choice": "quadratic",
+      "original_mae_m": 0.013520047619048015,
+      "revised_mae_m": 0.013520047619048015,
+      "linear_mae_m": 0.0039080476190473945
+    },
+    {
+      "file": "V1_03_difficult.csv",
+      "second": 56,
+      "readings_per_method": 8,
+      "choice": "quadratic",
+      "original_mae_m": 0.06771061904761908,
+      "revised_mae_m": 0.06771061904761908,
+      "linear_mae_m": 0.19389580952380953
+    },
+    {
+      "file": "V1_03_difficult.csv",
+      "second": 65,
+      "readings_per_method": 8,
+      "choice": "quadratic",
+      "original_mae_m": 0.08437441666666667,
+      "revised_mae_m": 0.08437441666666667,
+      "linear_mae_m": 0.08348963095238099
+    },
+    {
+      "file": "V1_03_difficult.csv",
+      "second": 74,
+      "readings_per_method": 8,
+      "choice": "linear",
+      "original_mae_m": 0.1100718452380953,
+      "revised_mae_m": 0.05297184523809531,
+      "linear_mae_m": 0.05297184523809531
+    },
+    {
+      "file": "V1_03_difficult.csv",
+      "second": 84,
+      "readings_per_method": 8,
+      "choice": "linear",
+      "original_mae_m": 0.025553261904761926,
+      "revised_mae_m": 0.03548588095238103,
+      "linear_mae_m": 0.03548588095238103
+    },
+    {
+      "file": "V1_03_difficult.csv",
+      "second": 93,
+      "readings_per_method": 8,
+      "choice": "quadratic",
+      "original_mae_m": 0.03346836904761902,
+      "revised_mae_m": 0.03346836904761902,
+      "linear_mae_m": 0.15353139285714287
+    },
+    {
+      "file": "V1_03_difficult.csv",
+      "second": 103,
+      "readings_per_method": 8,
+      "choice": "linear",
+      "original_mae_m": 0.00020052976190471083,
+      "revised_mae_m": 6.839880952380639e-05,
+      "linear_mae_m": 6.839880952380639e-05
+    }
+  ]
+}
