@@ -19,7 +19,7 @@ def check(system,arch):
         folder=Path(temp)
         (folder/'native').mkdir()
         ext='.exe' if system=='windows' else ''
-        for name in ('fieldbook-compare','fieldbook-engine','motion','linkage','forecast'):
+        for name in ('fieldbook-compare','fieldbook-engine','motion','linkage','forecast','measured'):
             path=folder/'native'/(name+ext)
             path.write_bytes(header(system,arch))
         assert suite.target(folder,folder)==system+'-'+arch

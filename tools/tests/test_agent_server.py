@@ -13,7 +13,7 @@ SERVER = TOOLS / "agent_server.py"
 class AgentServerTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        for stem in ("motion", "linkage"):
+        for stem in ("motion", "linkage", "forecast", "measured"):
             if not (TOOLS / (stem + (".exe" if os.name == "nt" else ""))).is_file():
                 raise RuntimeError("Pass the built native directory to this test")
         cls.proc = subprocess.Popen(
@@ -46,7 +46,11 @@ class AgentServerTests(unittest.TestCase):
         self.proc.stdin.write('{"jsonrpc":"2.0","method":"notifications/initialized"}\n')
         self.proc.stdin.flush()
         self.assertEqual(self.ask({"jsonrpc": "2.0", "id": 2, "method": "ping"})["result"], {})
-        self.assertEqual(len(self.ask({"jsonrpc": "2.0", "id": 3, "method": "tools/list"})["result"]["tools"]), 2)
+        listed = self.ask({"jsonrpc": "2.0", "id": 3, "method": "tools/list"})["result"]["tools"]
+        self.assertEqual({tool["name"] for tool in listed}, {"motion", "linkage", "forecast", "measured"})
+        sample = self.ask({"jsonrpc": "2.0", "id": 20, "method": "tools/call", "params": {
+            "name":"measured", "arguments":{"rows":[[1,2,2,2]], "limit":1, "uncertainty":0.1}}})
+        self.assertEqual(sample["result"]["structuredContent"]["status"], "inconclusive")
         unknown = self.ask({"jsonrpc": "2.0", "id": 4, "method": "tools/call", "params": {"name": "x", "arguments": {}}})
         self.assertEqual(unknown["error"]["code"], -32601)
 
@@ -61,7 +65,34 @@ class AgentServerTests(unittest.TestCase):
         invalid = self.ask({"jsonrpc": "2.0", "id": 7, "method": "tools/call", "params": {
             "name": "motion", "arguments": {"rows": "bad"}}})
         self.assertTrue(invalid["result"]["isError"])
-        self.assertEqual(self.ask({"jsonrpc": "2.0", "id": 8, "method": "ping"})["result"], {})
+        project = {"schema": "eshkol.experiment/1", "question": "next reading?",
+                   "history": [[0, 0], [1, 1], [2, 4], [3, 9]],
+                   "rounds": [
+                       {"offers": [[4, 1], [5, 10]], "tolerance_m": 0.1,
+                        "observation": {"index": 0, "value_m": 16}},
+                       {"offers": [[6, 1]], "tolerance_m": 0,
+                        "observation": None}]}
+        forecast = self.ask({"jsonrpc": "2.0", "id": 8, "method": "tools/call",
+                             "params": {"name": "forecast", "arguments": {"project": project}}})
+        replay = forecast["result"]["structuredContent"]
+        self.assertEqual(replay["schema"], "eshkol.replay/1")
+        self.assertEqual(len(replay["rounds"]), 2)
+        self.assertEqual(replay["rounds"][0]["schema"], "eshkol.forecast/1")
+        self.assertEqual(replay["rounds"][0]["score"]["within_limit"],"acceleration")
+        self.assertIsNone(replay["rounds"][1]["score"])
+        ambiguous={"schema":"eshkol.experiment/1","question":"same motion?",
+                   "history":[[0,0],[1,1],[2,2],[3,3]],
+                   "rounds":[{"offers":[[4,1],[5,1]],"tolerance_m":0.05,"observation":None}]}
+        result=self.ask({"jsonrpc":"2.0","id":21,"method":"tools/call","params":{
+            "name":"forecast","arguments":{"project":ambiguous}}})
+        self.assertEqual(result["result"]["structuredContent"]["rounds"][0]["pick"],-1)
+        duplicate = self.ask('{"jsonrpc":"2.0","id":9,"method":"tools/call","params":{"name":"forecast","arguments":{"project":{"schema":"eshkol.experiment/1","schema":"eshkol.experiment/1"}}}}')
+        self.assertEqual(duplicate["error"]["code"], -32700)
+        nonfinite = self.ask('{"jsonrpc":"2.0","id":10,"method":"tools/call","params":{"name":"forecast","arguments":{"project":{"schema":"eshkol.experiment/1","question":"x","history":[[0,0],[1,1],[2,4],[3,9]],"rounds":[],"bad":NaN}}}}')
+        self.assertEqual(nonfinite["error"]["code"], -32700)
+        invalid_project = self.ask('{"jsonrpc":"2.0","id":11,"method":"tools/call","params":{"name":"forecast","arguments":{"project":{"schema":"eshkol.experiment/1","question":"x","history":[[0,0],[1,1],[2,4],[3,9]],"rounds":[]}}}}')
+        self.assertTrue(invalid_project["result"]["isError"])
+        self.assertEqual(self.ask({"jsonrpc": "2.0", "id": 12, "method": "ping"})["result"], {})
 
 
 if __name__ == "__main__":

@@ -45,7 +45,7 @@ pre{max-height:300px;overflow:auto}
 td,th{text-align:right;padding:7px;border-bottom:1px solid var(--line);white-space:nowrap}
 [hidden]{display:none!important}
 @media(max-width:815px){.grid{grid-template-columns:1fr}main{padding:12px}section,aside,details{padding:13px}#metrics small{font-size:12px}#metrics strong{font-size:17px}}
-</style>
+@@CHECK_STYLE@@</style>
 <main>
 <header><b>∂ Eshkol <em>@@TITLE@@</em></b><small id="engine" role="status">Starting Eshkol…</small></header>
 <h1 id="title"></h1><p class="lead" id="intro"></p>
@@ -73,7 +73,7 @@ td,th{text-align:right;padding:7px;border-bottom:1px solid var(--line);white-spa
   <button id="source" disabled>Eshkol source</button><button id="cad" disabled>Link profiles · DXF</button>
 </div>
 <p class="note" id="design"></p>
-<details><summary>Inspect every point</summary><div id="table"></div></details>
+@@CHECK_PANEL@@<details><summary>Inspect every point</summary><div id="table"></div></details>
 <details><summary>See the calculation in Eshkol</summary><pre id="code"></pre></details>
 <footer><span>Local calculation · No uploads</span><span id="credit"></span></footer>
 </main>
@@ -128,7 +128,7 @@ function parse(){
   return [...spec.fields.map((k,i)=>'(define '+k+' '+tidy(p[i])+')'),
     ...['xs','ys'].map((k,i)=>'(define '+k+' (vector '+rows.map(r=>tidy(r[i])).join(' ')+'))'),spec.source].join('\n')
 }
-function clear(message=''){
+function clear(message=''){@@CHECK_CLEAR@@
   result=null;program='';text('state',message?'Check the input':'Run the calculation');text('error',message);el('error').hidden=!message;
   for(const id of ['chart','readout','metrics','table','code','explain'])text(id,'');
   for(const btn of el('actions').children)btn.disabled=true;
@@ -278,7 +278,7 @@ el('file').onchange=async e=>{
 };
 for(const k of ['data',...spec.fields])el(k).oninput=()=>{pending++;fixture=false;clear()};
 function raw(s){return Uint8Array.from(atob(s),c=>c.charCodeAt(0))}
-async function start(){
+@@CHECK_SCRIPT@@async function start(){
   try{
     for(const id of ['data','open','reset',...spec.fields])el(id).disabled=true;
     vm=await EshkolVM({wasmBinary:raw('@@WASM@@'),eshkolModulePackBytes:raw('@@MODULES@@'),stdout:b=>stdout.push(b),stderr:b=>stderr.push(b)});

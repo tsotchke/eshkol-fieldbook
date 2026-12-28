@@ -12,7 +12,7 @@ def target(field,tools):
     spec.loader.exec_module(inspector)
     targets = set()
     for folder, names in ((field, ("fieldbook-engine","fieldbook-compare")),
-                          (tools, ("motion","linkage","forecast"))):
+                          (tools, ("motion","linkage","forecast","measured"))):
         for name in names:
             paths = [folder/"native"/(name+ext) for ext in ("",".exe")]
             files = [p for p in paths if p.is_file()]
@@ -39,7 +39,7 @@ def package(field,tools,dest):
     native=dict(samples)
     for build,engines,modules in [
         (field,['fieldbook-engine','fieldbook-compare'],['fieldbook.py','projects.py','comparison.py','series.py','stream_check.py','review.py','local.html']),
-        (tools,['motion','linkage','forecast'],['runner.py','forecast.py','agent_server.py'])]:
+        (tools,['motion','linkage','forecast','measured'],['runner.py','forecast.py','agent_server.py','measured.py'])]:
         for filename in modules+[k+suffix for k in engines]:
             native[filename]=build/'native'/filename
     for csv in (field/'native/examples').glob('*'):
@@ -72,6 +72,8 @@ def package(field,tools,dest):
             d=call('forecast.py','examples/cart.json')
             assert a['train']==9 and b['at_risk']==0 and c['metrics']['parse_us']['comparison']['status']=='pass'
             assert d['rounds'][0]['pick']==0
+            path=call('measured.py','examples/measured.csv','--limit','1','--uncertainty','0.1',rc=1)
+            assert path['misses']==1 and path['uncertain']==1
             history=call('review.py','examples/flow.review.json',rc=1)
             assert [r['comparison']['status'] for r in history['revisions']]==['review','pass','review']
             assert history['revisions'][1]['previous_rule']=='review'

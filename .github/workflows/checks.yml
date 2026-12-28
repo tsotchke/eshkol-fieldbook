@@ -188,9 +188,11 @@ jobs:
           python fieldbook/tools/build.py --out tools-build --eshkol eshkol
           python fieldbook/tools/tests/test_runner.py
           python fieldbook/tools/tests/native.py tools-build
+          python fieldbook/tools/tests/test_measured.py tools-build/native tools-build/measured-tests
           python fieldbook/tools/tests/browser.py tools-build tools-build/ui-tests
           python fieldbook/tools/tests/exports.py tools-build tools-build/ui-tests
           python fieldbook/tools/tests/downloads.py tools-build tools-build/downloads
+          python fieldbook/tools/tests/measured_browser.py tools-build tools-build/measured-browser
       - name: Check repeated readings, model gradients and resumed batches
         env:
           ESHKOL_CHROMIUM: '1'
@@ -214,7 +216,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          for exe in tools-build/native/{motion,linkage,forecast}; do
+          for exe in tools-build/native/{motion,linkage,forecast,measured}; do
             if patchelf --print-needed "$exe" | grep -Fxq libblas.so.3; then
               test -f build/native/lib/libblas.so.3
               patchelf --set-rpath "\$ORIGIN/lib" "$exe"

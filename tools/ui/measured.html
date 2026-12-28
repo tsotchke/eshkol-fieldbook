@@ -1,0 +1,31 @@
+<details id="observations">
+  <summary>Check measured positions against this path</summary>
+  <p class="note">Measure the endpoint at each target, in the same order and coordinate frame. The path limit applies to the radial miss. The instrument bound describes how far the measured point could be from its true position.</p>
+  <div class="actions">
+    <button id="template">Blank measurement CSV</button>
+    <button id="loadMeasurements">Open completed CSV</button><input hidden type="file" id="measurementFile" accept=".csv,.txt">
+    <button id="measurementExample">Try synthetic measurements</button>
+  </div>
+  <div class="measuredGrid">
+    <label>Target x, y and measured x, y (mm)<textarea id="measureRows" rows="7" spellcheck="false" placeholder="target_x_mm,target_y_mm,actual_x_mm,actual_y_mm"></textarea></label>
+    <div>
+      <label>Path limit (mm)<input type="text" id="measureLimit" inputmode="decimal"></label>
+      <label>Maximum radial error (± mm)<input type="text" id="measureBound" inputmode="decimal"></label>
+      <button class="main" id="measureRun">Check measurements</button>
+    </div>
+  </div>
+  <p id="measureState" role="status">Use a calibrated radial bound. Set it to zero only for an exact comparison.</p>
+  <div id="measurementReport" hidden>
+    <p id="measureSummary"></p>
+    <div class="scrollMeasure"><table>
+      <thead><tr><th>Target</th><th>Offset x</th><th>Offset y</th><th>Miss (mm)</th><th>Possible miss (mm)</th><th>Decision</th></tr></thead>
+      <tbody id="measuredBody"></tbody>
+    </table></div>
+    <p class="note">Select a row to inspect its design position. An interval crossing the limit needs a more precise measurement. The geometric reach calculation above remains separate.</p>
+    <div class="actions">
+      <button id="measureCSV">Error table CSV</button>
+      <button id="measureJSON">Measurement JSON</button>
+      <button id="measureSource">Eshkol calculation</button>
+    </div>
+  </div>
+</details>

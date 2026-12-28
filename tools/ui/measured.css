@@ -1,0 +1,11 @@
+#observations>p{margin:10px 0}
+.measuredGrid{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:18px;margin-top:18px}
+.measuredGrid label{display:block;margin-bottom:12px}
+#measureState{padding:12px;background:#e5f2ee;border-left:4px solid #00695d;overflow-wrap:anywhere}
+#measureState[data-result="review"],#measureState[data-result="invalid"]{background:#fff0ea;border-color:#b34422;color:#86380c}
+#measureState[data-result="inconclusive"]{background:#fff5d9;border-color:#986a12;color:#6d4905}
+#measureSummary{font-weight:600}
+#measuredBody [data-result="review"]{color:#aa3414;font-weight:650}
+#measuredBody [data-result="inconclusive"]{color:#865501;font-weight:650}
+.scrollMeasure{overflow:auto;margin:10px 0}
+@media(max-width:650px){.measuredGrid{grid-template-columns:1fr;gap:0}}

@@ -17,13 +17,13 @@ def model_source(model):
 def build_native(out,compiler):
     dest=out/'native'
     dest.mkdir(exist_ok=True)
-    for caller in ('runner.py','agent_server.py','forecast.py'):
+    for caller in ('runner.py','agent_server.py','forecast.py','measured.py'):
         shutil.copy2(ROOT/caller,dest)
-    for model,fields in list(PARAMS.items())+[('forecast',[])]:
+    for model,fields in list(PARAMS.items())+[('forecast',[]),('measured',[])]:
         prelude=read('src/native.in').replace('@NAME@',model).replace(
             '@PARAMETERS@','\n'.join(f'(define {key} (take-number))' for key in fields))
-        if model=='forecast':
-            prelude=read('src/forecast-native.esk')
+        if model in ('forecast','measured'):
+            prelude=read('src/'+model+'-native.esk')
         source=out/(model+'.esk')
         source.write_text(prelude+'\n'+model_source(model),encoding='utf8')
         path=dest/(model+('.exe' if os.name=='nt' else ''))
@@ -46,7 +46,21 @@ def build_web(out,eshkol):
     for model,fields in PARAMS.items():
         spec=dict(name=model, fields=fields, source=model_source(model),
                   example=read('examples/'+model+'.csv'))
-        result=base.replace('@@SPEC@@',json.dumps(spec).replace('<','\\u003c'))
+        ui=base
+        if model=='linkage':
+            spec.update(measured=model_source('measured'), measuredExample=read('examples/measured.csv'))
+        extras={
+            'CHECK_STYLE':read('ui/measured.css')+'\n',
+            'CHECK_PANEL':read('ui/measured.html')+'\n',
+            'CHECK_SCRIPT':read('ui/measured.js')+'\n',
+            'CHECK_CLEAR':'\n  if(window.invalidateMeasurement)window.invalidateMeasurement();'
+        }
+        for key,val in extras.items():
+            marker='@@'+key+'@@'
+            if ui.count(marker)!=1:
+                raise ValueError('Missing template marker '+marker)
+            ui=ui.replace(marker,val if model=='linkage' else '')
+        result=ui.replace('@@SPEC@@',json.dumps(spec).replace('<','\\u003c'))
         result=result.replace('@@TITLE@@',model.title())
         (out/(model+'.html')).write_text(result,encoding='utf-8',newline='\n')
         print('Built',model+'.html',flush=True)
