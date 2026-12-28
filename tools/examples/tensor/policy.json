@@ -1,0 +1,21 @@
+{
+  "schema": "eshkol.tensor-limits/1",
+  "limits": {
+    "loss": {
+      "atol": 1e-10,
+      "rtol": 0
+    },
+    "deflection": {
+      "atol": 1e-7,
+      "rtol": 1e-7
+    },
+    "output_slope": {
+      "atol": 5e-7,
+      "rtol": 0
+    },
+    "loss_slope": {
+      "atol": 0.000002,
+      "rtol": 0
+    }
+  }
+}

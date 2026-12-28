@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gradient check · Eshkol Fieldbook</title><link rel="icon" href="data:,">
+<!-- @@LICENSE@@ -->
+<style>@@STYLE@@
+#eyebrow{margin:24px 0 6px;text-transform:uppercase;color:var(--sea);font:600 12px var(--mono);letter-spacing:.13em}
+h1{margin:0 0 10px;font-family:Georgia,serif;font-weight:400;letter-spacing:-.045em}
+#verdict{margin:16px 0;display:flex;flex-wrap:wrap;align-items:center;gap:6px 18px}
+#headline{font-size:23px;line-height:1.25}
+#explanation{font-size:15px;color:inherit}
+#files{margin-top:12px}
+#files input{font-size:14px}
+#mainGrid{grid-template-columns:minmax(235px,0.9fr) minmax(0,2fr)}
+#picks{display:grid;gap:8px}
+#picks button{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 7px;text-align:left;padding:12px;box-shadow:none}
+#picks button[aria-pressed=true]{background:#e6f5ed;border-color:#006859;box-shadow:inset 3px 0 0 #006859}
+#picks strong,#name,#shape,#policyName,#sourceText,#caption,#summary{overflow-wrap:anywhere}
+#picks small{grid-column:1/-1;font:13px/1.4 var(--mono)}
+#picks span{font:600 12px var(--mono);color:var(--sea)}
+#picks .bad{color:var(--rust)}
+#shape{font:14px/1.5 var(--mono);display:block}
+#stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+#stats div{border-top:1px solid #c5d7d2;padding-top:8px}
+#stats b{display:block;font-size:24px}
+#stats small{font-size:13px}
+#raster{background:#f7f9f6;padding:12px;border-radius:8px;display:grid;grid-template-columns:repeat(auto-fit,minmax(16px,1fr));gap:3px;max-height:160px;overflow:auto}
+#raster span{display:block;height:18px;border-radius:3px;background:#89b7aa}
+#raster span.out{background:#bf501d}
+#raster span.equal{background:#c9d8d1}
+#legend{display:block;margin-top:5px}
+#rule input{font:15px var(--mono)}
+#rule h3{font-size:17px}
+#corner{color:var(--sea);font-weight:600}
+#compare{display:block}
+#undo{font-weight:450}
+#table tr.cross{background:#ffeedb}
+#table tr th:first-child,#table td:first-child{text-align:left}
+#table .over{color:#9b3105;font-weight:650}
+#table td{font-family:var(--mono);font-size:13px}
+#caption{font-size:15px}
+#actions{padding-top:3px}
+#limitBar{font-variant-numeric:tabular-nums}
+label.toggle{display:flex;gap:7px;align-items:center}
+.toggle input{width:auto;margin:0}
+#firstcase{font-size:16px}
+#pairLabel{font-weight:600;color:var(--ink);overflow-wrap:anywhere}
+@media(max-width:780px){#mainGrid{grid-template-columns:minmax(0,1fr)}#picks{grid-template-columns:repeat(2,minmax(0,1fr))}#picks button{display:flex;flex-direction:column;padding:9px}#picks small{overflow-wrap:anywhere}#stats b{font-size:20px}}
+</style></head>
+<body><main>
+<header><strong>∂ Eshkol · Gradient check</strong><small id="engine" role="status">Starting Eshkol…</small></header>
+<div id="eyebrow">Model verification</div>
+<h1>Did the gradients change?</h1>
+<p class="lead" id="intro">Compare each loss, prediction and derivative on matching cases. Set the limits separately so a small gradient can’t disappear behind a large output.</p>
+<nav><button id="detached" class="go">Disconnected gradient</button><button id="precision">Float32 vs float64</button><button id="recompute">Eshkol vs PyTorch</button><button id="clean">Identical runs</button><button id="own">Check your runs</button></nav>
+<details class="stack" id="files"><summary>Load a reference, candidate and limits</summary>
+<p>Use the three JSON files from the <a href="https://github.com/tsotchke/eshkol-fieldbook/blob/motion-linkage/TENSORS.md" rel="noopener" target="_blank">export guide</a>. Files stay on this device. Sample identifiers, shapes and tensor names must agree.</p>
+<div class="pair">
+<label>Reference run<input id="leftFile" type="file" accept=".json,application/json"></label>
+<label>Candidate run<input id="rightFile" type="file" accept=".json,application/json"></label>
+</div>
+<label>Limits file<input id="limitsFile" type="file" accept=".json,application/json"></label>
+<div class="row"><button id="load" class="go">Compare files</button><button id="draft">Make an exact-match policy for this reference</button></div>
+<small>Use the second button to generate a policy if you have none yet. Load the resulting file above. Start with a strict comparison, then document any allowances you choose.</small>
+</details>
+<div id="error" hidden role="alert" class="notice"></div>
+<div id="verdict" class="notice" role="status"><strong id="headline">Loading…</strong><p id="explanation"></p></div>
+<div class="grid" id="mainGrid" hidden>
+<section class="stack">
+<h2>Tensors</h2><p id="pairLabel"></p><div id="picks"></div>
+<div class="stack" id="rule">
+<h3 id="policyName">Limits</h3>
+<label>Absolute allowance<input id="atol" type="text" inputmode="decimal" autocomplete="off"></label>
+<label>Relative fraction<input id="rtol" type="text" inputmode="decimal" autocomplete="off"></label>
+<small id="limitBar">Allowed change = absolute + relative × |reference|. Equality passes. Use 0.01 for 1%.</small>
+<div class="row"><button id="rerun" class="go">Apply to tensor</button><button id="undo">Restore all limits</button></div>
+</div>
+</section>
+<section class="stack" id="review">
+<h2 id="name"></h2><small id="shape"></small>
+<div id="detail" class="stack">
+<div id="stats">
+<div><small>Outside limit</small><b id="outside"></b></div>
+<div><small>Sign changes</small><b id="flips"></b></div>
+<div><small>Lost to zero</small><b id="lost"></b></div>
+</div>
+<p id="caption"></p>
+<div><div id="raster" aria-hidden="true"></div><small id="legend">One mark per element in row order. Orange exceeds the limit, green changed within it and grey stayed equal.</small></div>
+<div class="bar"><strong id="firstcase"></strong><div class="row" id="jumps"><button id="firstMiss">First miss</button><button id="largest">Largest excess</button></div><label class="toggle"><input type="checkbox" id="only">Outside in this block</label><label class="toggle"><input type="checkbox" id="full">Full precision</label></div>
+<div class="scroll" tabindex="0"><table id="table">
+<caption>Zero-based indices start with the case number. Show full precision to inspect exact values.</caption>
+<thead><tr><th>Case</th><th>Index</th><th>Reference</th><th>Candidate</th><th>|Change|</th><th>Allowed</th><th>Note</th></tr></thead>
+<tbody id="elements"></tbody></table></div>
+<div class="row"><button id="prev">Previous</button><span id="window"></span><button id="next">Next</button></div>
+<small>Sign changes exclude zero. Lost to zero counts a nonzero reference that became zero. The configured error limit alone decides whether to request review.</small>
+</div>
+</section>
+</div>
+<section id="exports" hidden class="stack">
+<h2>Keep this check</h2>
+<div class="row" id="actions">
+<button id="savePolicy" class="go">Limits JSON</button>
+<button id="saveReport">Offline report</button>
+<button id="saveData">Results JSON</button>
+<button id="saveCode">Visible block .esk</button>
+</div>
+<small>The offline report embeds both runs and reruns Eshkol when opened. The exported Eshkol program checks the current block of up to 64 elements before filtering. Share the limits alone to omit measurements.</small>
+</section>
+<details><summary>Inspect the Eshkol calibration model</summary>
+<p>Choose <b>Eshkol vs PyTorch</b> to recompute the predictions, loss and both derivatives from the fitted coefficients. The input is load divided by 3,000,000. These derivatives are with respect to that normalized input. This example uses the five held-out measurements only.</p>
+<pre id="derivativeSource"></pre><button id="saveModel">Save calibration .esk</button></details>
+<details><summary>What changed in the example?</summary>
+<p>We fitted a quadratic to 15 of 20 paired means from the <a href="https://www.itl.nist.gov/div898/strd/lls/data/LINKS/i-Pontius.shtml">NIST Pontius load-cell data</a> and tested every fourth load. In the first example the quadratic term receives a detached input. Predictions and loss stay exactly the same, but the derivative misses that term. The second example casts the fitted coefficients and test inputs to float32.</p>
+<p>This compares supplied values. It does not derive or certify a model’s gradients from its predictions. The example thresholds are for teaching. Use the error budget for your own model.</p>
+</details>
+<footer>Up to 64 cases, 16 tensors and 4,096 values per snapshot. All calculations run locally.</footer>
+</main>
+<script id="pair" type="application/json">null</script>
+<script>@@VM@@</script>
+<script>
+'use strict';
+@@COMMON@@
+@@LOGIC@@
+</script></body></html>

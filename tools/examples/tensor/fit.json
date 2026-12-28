@@ -1,0 +1,19 @@
+{
+  "fixture": "Pontius paired means",
+  "input_sha256": "081c647fa314a846e3f4457b47c7ef431dcbbab8d3834a089c3bfd158420c35f",
+  "torch": "2.8.0",
+  "training_rows": 15,
+  "held_out_cases": [
+    "load-600000",
+    "load-1200000",
+    "load-1800000",
+    "load-2400000",
+    "load-3000000"
+  ],
+  "normalized_load_divisor": 3000000,
+  "coefficients": [
+    0.0006758798933323984,
+    2.195893417081434,
+    -0.028134437489596736
+  ]
+}

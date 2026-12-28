@@ -52,6 +52,8 @@ The first pull request should request review. The workflow keeps the report as a
 
 ## Check separate ML tables
 
+For tensor shapes, dtype changes and separate error limits, use [Gradient check](https://github.com/tsotchke/eshkol-fieldbook/blob/motion-linkage/TENSORS.md). The CSV adapter below works with paired tables rounded to six decimal places.
+
 Use **ml_review.py** if your model already writes loss, output and input-gradient tables. Each prefix refers to three files ending in **_loss.csv**, **_outputs.csv** and **_gradients.csv**. Each needs an **x** column with one row per sample, in the same order across all six tables. Use the actual derivatives exported by your model. The tool compares those measurements. It cannot infer derivatives from prediction samples.
 
 ~~~sh

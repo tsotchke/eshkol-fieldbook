@@ -1,5 +1,7 @@
 # Eshkol experiments and tools
 
+[Gradient check](TENSORS.md) accepts named, batch-first arrays with one error budget per tensor. [Run the browser example](https://fieldbook.eshkol.ai/tools/gradients) or [download the kit](https://github.com/tsotchke/eshkol-fieldbook/raw/refs/heads/downloads/previews/gradients-1/Gradient-check.zip).
+
 [**Write two models**](https://fieldbook.eshkol.ai/tools/workshop) · [**Choose two links**](https://fieldbook.eshkol.ai/tools/stock) · [**Browse lessons**](https://fieldbook.eshkol.ai/tools/library/) · [**Install the SDK**](WORKSHOP.md#run-the-sdk-and-agent) · [**San Francisco trial**](studies/san-francisco-20261228/README.md)
 
 [Open the browser tools](https://fieldbook.eshkol.ai/tools/) · [Download all four offline](https://github.com/tsotchke/eshkol-fieldbook/raw/refs/heads/downloads/previews/instrument-log-1/Eshkol-offline.zip) · [Verify the browser ZIP](https://github.com/tsotchke/eshkol-fieldbook/blob/downloads/previews/instrument-log-1/SHA256SUMS) · [Download the water level study](https://github.com/tsotchke/eshkol-fieldbook/raw/refs/heads/downloads/previews/7b0106a/Battery-study.zip)
