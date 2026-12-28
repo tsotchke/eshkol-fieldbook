@@ -212,6 +212,7 @@ jobs:
           python fieldbook/tools/tests/test_forecast.py tools-build/native
           python fieldbook/tools/tests/test_prospective.py tools-build/native tools-build/prospective
           python fieldbook/tools/tests/publish.py tools-build tools-build/publication
+          python fieldbook/tools/tests/prospective_browser.py tools-build tools-build/prospective-browser
       - name: Prepare redistributable Linux model executables
         if: runner.os == 'Linux'
         shell: bash

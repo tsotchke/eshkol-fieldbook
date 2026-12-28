@@ -1,0 +1,16 @@
+#batch{margin-top:18px;border-top:4px solid #006860}
+#batch h3{font-size:16px;margin:0 0 8px}
+#batch .grid{grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);gap:22px}
+#batch .actions{display:flex;flex-wrap:wrap;gap:8px;margin:13px 0}
+#batch label{margin-bottom:5px}
+#batch small,#batch p{font-size:14px;display:block;overflow-wrap:anywhere}
+#batch a{color:#006860}
+#batchError{color:#963b13;background:#fff2e6;padding:10px}
+#batchResult{border-top:1px solid #d2dcd9;margin-top:12px;padding-top:18px}
+#batch caption{text-align:left;padding:10px 0;color:#48616a}
+#means{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+#means div{display:flex;flex-direction:column;padding:12px;background:#e4f3ef;border-radius:6px}
+#means strong{font-size:clamp(18px,2vw,26px);color:#07554d;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+#observations{font:15px/1.4 ui-monospace,monospace}
+#loadHistory{margin-top:6px}
+@media(max-width:780px){#batch .grid,#means{grid-template-columns:1fr}#means div{flex-direction:row;justify-content:space-between;gap:8px;align-items:center}}

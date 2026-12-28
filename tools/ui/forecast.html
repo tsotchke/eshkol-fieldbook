@@ -20,7 +20,7 @@ label{display:block;font-weight:550;margin:12px 0}#cases{margin-top:22px}
 #history,#offers{font:15px/1.4 ui-monospace,monospace}
 .outcome{background:#e4f3ef;border-left:4px solid #007268;padding:12px;color:#103b3a;margin:12px 0}
 .outcome.warn,#error{color:#953410;border-color:#bd501f;background:#fff2e6}
-#intro{max-width:800px}
+#intro{max-width:800px}#batchLink{color:#006860;font-weight:550;text-underline-offset:3px}
 #result{color:#00665f;font-weight:650;margin:10px 0}
 .scroll{overflow:auto}table{width:100%;font-size:14px;text-align:right;border-collapse:collapse;font-variant-numeric:tabular-nums}
 td,th{padding:9px;border-bottom:1px solid #d2dcd9;white-space:nowrap}
@@ -31,14 +31,16 @@ tr.pick{background:#e4f3ef;font-weight:650}
 li{margin-bottom:8px}#error{padding:9px}#ledger{overflow-wrap:anywhere}#engine{color:#00665f}
 [hidden]{display:none!important}
 @media(max-width:780px){main{padding:13px}.grid{grid-template-columns:1fr}section{padding:13px}#read{grid-template-columns:1fr}#read label{margin:4px 0}}
+@@BATCH_CSS@@
 </style></head><body>
 <main>
 <header><strong>∂ Eshkol Forecast</strong><small id="engine" role="status">Starting Eshkol…</small></header>
 <h1>Which reading next?</h1>
 <p id="intro">Make two predictions before you measure. Compare constant velocity with constant acceleration and decide whether your next reading could tell them apart.</p>
+<p><a href="#batch" id="batchLink">Check every prediction with a CSV sheet ↓</a></p>
 <div class="row" id="cases">
 <select id="gallery" aria-label="Starting experiment"><option value="0">Cart · unequal costs</option><option value="1">When both agree</option><option value="2">A surprising reading</option></select>
-<div class="row"><button id="reset">Start example</button><button id="new">New experiment</button><button id="open">Open project</button><input id="file" hidden type="file" accept=".json"></div></div>
+<div class="row"><button id="reset">Start example</button><button id="new">New experiment</button><button id="open">Open project or plan</button><input id="file" hidden type="file" accept=".json"></div></div>
 <label>Question or instructions<textarea id="question" maxlength="600" rows="2"></textarea></label>
 <p role="alert" id="error" hidden></p>
 <div class="grid">
@@ -46,6 +48,8 @@ li{margin-bottom:8px}#error{padding:9px}#ledger{overflow-wrap:anywhere}#engine{c
 <h2>Measurements</h2>
 <label>Time (s), position (m)<textarea id="history" spellcheck="false" rows="6"></textarea></label>
 <small>4–60 rows, in time order. For a new experiment, paste numbers without a header.</small>
+<button id="loadHistory" hidden>Import measurements CSV</button><input type="file" id="historyFile" hidden accept=".csv,text/csv">
+<small id="historyHint" hidden>CSV header: time_s,position_m</small>
 <label>Possible time (s), relative cost<textarea id="offers" spellcheck="false" rows="3"></textarea></label>
 <small>Use 1–12 later times. A cost of 2 takes twice the resources of a cost of 1.</small>
 <label>Allowed error per prediction (± m)<input id="tolerance" inputmode="decimal"></label>
@@ -65,6 +69,7 @@ li{margin-bottom:8px}#error{padding:9px}#ledger{overflow-wrap:anywhere}#engine{c
 <button id="next" hidden>Plan the next reading</button>
 </section>
 </div>
+@@BATCH_HTML@@
 <div class="row" id="exports">
 <button id="project" class="go">Save project</button><button id="lesson">Save offline lesson</button>
 <button id="source">Eshkol program</button><button id="report">Results JSON</button>
@@ -83,7 +88,7 @@ const $=id=>document.getElementById(id);
 const fmt=n=>Number(n.toPrecision(7)).toString();
 const dec=n=>n.toFixed(6).replace(/0+$/,'').replace(/\.$/,'');
 const csv=rows=>rows.map(r=>r.map(dec).join(',')).join('\n');
-const exact=(x,keys)=>x&&typeof x==='object'&&!Array.isArray(x)&&Object.keys(x).sort().join(',')===keys.split(' ').sort().join(',');
+const exact=(x,keys)=>x&&typeof x==='object'&&!Array.isArray(x)&&Object.keys(x).length===keys.split(' ').length&&keys.split(' ').every(k=>Object.hasOwn(x,k));
 const numeric=n=>typeof n==='number'&&Number.isFinite(n)&&Math.abs(n)<1000000&&Number(n.toFixed(6))===n;
 const copy=x=>JSON.parse(JSON.stringify(x));
 let vm,stdout=[],stderr=[],current=null,entries=[],draft=null,serial=0;
@@ -153,8 +158,10 @@ function draw(){
   });
   $('chart').innerHTML=svg
 }
-function commit(doc){
+function commit(doc,plan=null,sheet=null){
   const next=replay(doc);
+  if(plan)validateFrozen(plan,next);
+  const report=sheet===null?null:scoreSheet(plan,next,sheet);
   current=doc;entries=next;draft=null;
   const {data,trace,round,src}=entries.at(-1),o=round.observation;
   $('question').value=doc.question;$('history').value=csv(trace);$('offers').value=csv(round.offers);$('tolerance').value=dec(round.tolerance_m);
@@ -174,7 +181,14 @@ function commit(doc){
     li.textContent='Round '+(i+1)+' · '+(v?fmt(r.offers[v.index][0])+' s, '+fmt(v.value_m)+' m. '+summary(d.score):'Awaiting a measurement.');
     return li
   }));
-  $('code').textContent=src;$('exports').hidden=false;draw()
+  $('code').textContent=src;$('exports').hidden=false;draw();
+  $('loadHistory').hidden=$('historyHint').hidden=true;
+  fillBatch(plan);
+  $('batchLink').hidden=$('batch').hidden;
+  if(report){
+    $('observations').value=sheet;
+    presentReport(report)
+  }
 }
 function edit(continuing){
   draft=continuing?copy(current):null;
@@ -188,14 +202,17 @@ function edit(continuing){
   $('choices').replaceChildren();$('choice').replaceChildren();$('chart').replaceChildren();
   $('observed').value='';$('result').textContent='';
   $('plan').hidden=false;$('locked').hidden=$('next').hidden=$('exports').hidden=true;
-  $('choice').disabled=$('observed').disabled=$('record').disabled=true
+  $('choice').disabled=$('observed').disabled=$('record').disabled=true;
+  $('loadHistory').hidden=$('historyHint').hidden=continuing;
+  $('batchLink').hidden=true;
+  fillBatch(null)
 }
 function save(name,content,mime){
   const link=document.createElement('a'),url=URL.createObjectURL(new Blob([content],{type:mime}));
   link.href=url;link.download=name;document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),60000)
 }
-function lesson(){
-  const value=JSON.stringify(current).replace(/</g,'\\u003c');
+function lesson(data=current){
+  const value=JSON.stringify(data).replace(/</g,'\\u003c');
   return shell.replace(/(<script id="initial" type="application\/json">)[^<]*/,(_,prefix)=>prefix+value)
 }
 function guarded(f){
@@ -206,6 +223,7 @@ function guarded(f){
     catch(e){if(serial===ticket){$('error').hidden=false;$('error').textContent=e.message}}
   }
 }
+@@BATCH_JS@@
 $('reset').onclick=guarded(()=>commit(copy(examples[Number($('gallery').value)])));
 $('new').onclick=guarded(()=>edit(false));
 $('plan').onclick=guarded(()=>{
@@ -226,10 +244,10 @@ $('file').onchange=guarded(async ticket=>{
   const f=$('file').files[0];$('file').value='';if(!f)return;
   demand(f.size<=65536,'Project exceeds 64 KiB.');
   const s=new TextDecoder('utf-8',{fatal:true}).decode(await f.arrayBuffer());
-  if(ticket===serial)commit(safe(s))
+  if(ticket===serial)openDocument(safe(s))
 });
 $('project').onclick=guarded(()=>save('experiment.json',JSON.stringify(current,null,2)+'\n','application/json'));
-$('lesson').onclick=guarded(()=>save('lesson.html',lesson(),'text/html'));
+$('lesson').onclick=guarded(()=>save('lesson.html',lesson(frozen||current),'text/html'));
 $('source').onclick=guarded(()=>save('forecast.esk',entries.at(-1).src,'text/plain'));
 $('report').onclick=guarded(()=>save('results.json',JSON.stringify({schema:'eshkol.replay/1',rounds:entries.map(e=>e.data)},null,2)+'\n','application/json'));
 function bytes(s){return Uint8Array.from(atob(s),x=>x.charCodeAt(0))}
@@ -237,7 +255,8 @@ function bytes(s){return Uint8Array.from(atob(s),x=>x.charCodeAt(0))}
   try{
     vm=await EshkolVM({wasmBinary:bytes('@@WASM@@'),eshkolModulePackBytes:bytes('@@MODULES@@'),stdout:v=>stdout.push(v),stderr:v=>stderr.push(v)});
     vm.ccall('repl_init',null,[],[]);
-    commit(safe($('initial').textContent));$('engine').textContent='Eshkol WebAssembly · offline'
+    openDocument(safe($('initial').textContent));$('engine').textContent='Eshkol WebAssembly · offline';
+    if(location.hash==='#batch'&&!$('batch').hidden)$('batch').scrollIntoView()
   }catch(e){$('error').hidden=false;$('error').textContent=e.message;$('engine').textContent='Could not open experiment'}
 })();
 </script></body></html>

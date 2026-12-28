@@ -68,6 +68,18 @@ def build_web(out,eshkol):
     examples=json.loads(read('examples/experiments.json'))
     def quote(data):
         return json.dumps(data,allow_nan=False).replace('<','\\u003c')
+    # Package the actual saved predictions. Never replace them with a later fit.
+    folder=ROOT.parent/'studies'/'battery-20261228'
+    def load_study(name):
+        return json.loads((folder/name).read_text(encoding='utf8'))
+    plan={'schema':'eshkol.prospective-plan/1',
+          'created_utc':load_study('registration.json')['created_utc'],
+          'project':load_study('before.json'),'predictions':load_study('predictions.json')}
+    study={'schema':'eshkol.forecast-lesson/1','plan':plan,
+           'readings':(folder/'observations.csv').read_text(encoding='utf8')}
+    for ext in ('css','html','js'):
+        publication=publication.replace('@@BATCH_'+ext.upper()+'@@',read('ui/prospective.'+ext))
+    publication=publication.replace('@@STUDY@@',quote(study))
     publication=publication.replace('@@KERNEL@@',quote(model_source('forecast')))
     publication=publication.replace('@@EXAMPLES@@',quote(examples))
     publication=publication.replace('@@INITIAL@@',quote(examples[0]))

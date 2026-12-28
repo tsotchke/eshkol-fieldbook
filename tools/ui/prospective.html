@@ -1,0 +1,50 @@
+<section id="batch" hidden aria-labelledby="batchTitle">
+  <div class="row">
+    <h2 id="batchTitle">Check every prediction</h2>
+    <button id="tryStudy">Try the harbor readings</button>
+  </div>
+  <p>Keep the same fit for every time on the sheet. The first reading won’t change later predictions.</p>
+  <div class="grid">
+    <div>
+      <h3>1. Before you measure</h3>
+      <p>Save the plan and send it to a colleague before the readings come in. A date on your own computer can’t establish when you made the predictions.</p>
+      <div class="actions">
+        <button id="freeze" class="go">Save plan</button>
+        <button id="sheet">Blank CSV</button>
+      </div>
+      <small id="when" role="status"></small>
+      <p id="studyNote" hidden>These two preliminary water levels came from The Battery in New York. <a href="https://github.com/tsotchke/eshkol-fieldbook/tree/9e289ca7cd62fe9c18a479d5d7819aa241691fec/studies/battery-20261228" target="_blank" rel="noopener">Inspect the study</a>.</p>
+    </div>
+    <div>
+      <h3>2. When the readings arrive</h3>
+      <p>Open the plan here or on another computer. Fill the second column in metres. Keep every time in its original order.</p>
+      <label for="observations">Observation sheet</label>
+      <textarea id="observations" rows="4" spellcheck="false" readonly></textarea>
+      <div class="actions">
+        <button id="loadSheet" disabled>Open filled CSV</button>
+        <input id="readings" type="file" hidden accept=".csv,text/csv">
+        <button id="scoreAll" class="go" disabled>Score all readings</button>
+      </div>
+      <p id="batchError" role="alert" hidden></p>
+    </div>
+  </div>
+  <div id="batchResult" hidden>
+    <h3 id="batchSummary" role="status"></h3>
+    <div id="means"></div>
+    <div class="scroll" role="region" aria-label="Prediction errors by time" tabindex="0">
+      <table>
+        <caption>Absolute errors in metres. The last column checks the two fitted models against your limit.</caption>
+        <thead><tr><th>Time (s)</th><th>Reading (m)</th><th>Linear</th><th>Quadratic</th><th>Last reading</th><th>Within limit</th></tr></thead>
+        <tbody id="batchRows"></tbody>
+      </table>
+    </div>
+    <div class="actions">
+      <button id="sendReplay" class="go">Save offline replay</button>
+      <button id="filled">Filled CSV</button>
+      <button id="traceCSV">Full trace CSV</button>
+      <button id="scoreReport">Scores JSON</button>
+    </div>
+    <p id="traceHint"></p>
+    <small>The replay contains the question, plan and readings. It recalculates the scores when opened. Share it only with people who may see the data.</small>
+  </div>
+</section>
