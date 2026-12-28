@@ -1,0 +1,40 @@
+{
+  "schema": "eshkol.prospective-result/1",
+  "rows": [
+    {
+      "target_time_s": 5040.0,
+      "observed_m": 1.34,
+      "predicted_m": {
+        "velocity": 1.3445011655011654,
+        "acceleration": 1.3465956543456543,
+        "last": 1.221
+      },
+      "absolute_error_m": {
+        "velocity": 0.004501165501165305,
+        "acceleration": 0.006595654345654234,
+        "last": 0.119
+      },
+      "within_limit": "both"
+    },
+    {
+      "target_time_s": 5400.0,
+      "observed_m": 1.376,
+      "predicted_m": {
+        "velocity": 1.3839032634032633,
+        "acceleration": 1.3866226273726272,
+        "last": 1.221
+      },
+      "absolute_error_m": {
+        "velocity": 0.007903263403263416,
+        "acceleration": 0.010622627372627313,
+        "last": 0.1549999999999998
+      },
+      "within_limit": "both"
+    }
+  ],
+  "mean_absolute_error_m": {
+    "velocity": 0.006202214452214361,
+    "acceleration": 0.008609140859140774,
+    "last": 0.1369999999999999
+  }
+}

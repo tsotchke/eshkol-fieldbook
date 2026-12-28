@@ -1,5 +1,7 @@
 # Eshkol experiment suite
 
+[**Write two models**](https://fieldbook.eshkol.ai/tools/workshop) · [**Choose two links**](https://fieldbook.eshkol.ai/tools/stock) · [**Browse lessons**](https://fieldbook.eshkol.ai/tools/library/) · [**Install the SDK**](WORKSHOP.md#run-the-sdk-and-agent) · [**San Francisco trial**](studies/san-francisco-20261228/README.md)
+
 [**Review a numerical change**](https://fieldbook.eshkol.ai/tools/review) · [**Fit a coasting rate**](https://fieldbook.eshkol.ai/tools/coast) · [**Run the checks in CI**](LAB.md#run-the-check-in-a-pull-request)
 
 [Open the browser tools](https://fieldbook.eshkol.ai/tools/) · [Try the flight study](https://fieldbook.eshkol.ai/tools/flight/) · [Open the guide for this development branch](SUITE.md) · [Build the models](tools/README.md) · [See the project plan](ROADMAP.md)

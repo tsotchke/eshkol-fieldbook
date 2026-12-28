@@ -1,5 +1,7 @@
 # Eshkol experiments and tools
 
+[**Write two models**](https://fieldbook.eshkol.ai/tools/workshop) · [**Choose two links**](https://fieldbook.eshkol.ai/tools/stock) · [**Browse lessons**](https://fieldbook.eshkol.ai/tools/library/) · [**Install the SDK**](WORKSHOP.md#run-the-sdk-and-agent) · [**San Francisco trial**](studies/san-francisco-20261228/README.md)
+
 [Open the browser tools](https://fieldbook.eshkol.ai/tools/) · [Download all four offline](https://github.com/tsotchke/eshkol-fieldbook/raw/refs/heads/downloads/previews/instrument-log-1/Eshkol-offline.zip) · [Verify the browser ZIP](https://github.com/tsotchke/eshkol-fieldbook/blob/downloads/previews/instrument-log-1/SHA256SUMS) · [Download the water level study](https://github.com/tsotchke/eshkol-fieldbook/raw/refs/heads/downloads/previews/7b0106a/Battery-study.zip)
 
 [Review and Coast](LAB.md) have their own [offline kit](https://github.com/tsotchke/eshkol-fieldbook/raw/refs/heads/downloads/previews/review-coast-1/Review-Coast.zip). It includes the editable comparison policy, sample neural network tables, a pull request workflow and the coasting model source.
