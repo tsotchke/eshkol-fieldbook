@@ -18,7 +18,7 @@ The browser runs [the calibration model](src/model.esk) and [the comparison rule
 
 In the example we allow an absolute change of 0.02 plus 1% of the old reading. That gives us 0.065 at x = 5. The drop was 0.11, so it’s worth a look. Three of the eleven readings cross the limit. Click **Largest excess** to see the biggest miss, then **First failure** to find where the readings started to drift.
 
-![Comparison of two tables with 3 of 11 readings outside tolerance. The selected point at x = 5 fell by 0.11.](https://raw.githubusercontent.com/tsotchke/eshkol-fieldbook/downloads/Fieldbook.png)
+![Comparison of two tables with 3 of 11 readings outside tolerance. The selected point at x = 5 fell by 0.11.](docs/images/comparison-v03.png)
 
 ## Give a teammate the same checks
 
